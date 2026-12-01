@@ -85,6 +85,9 @@ input[type=color]{width:100%;height:32px;border:1px solid var(--line);border-rad
 .chk input{width:18px;height:18px;accent-color:#92d9ff}
 #recprev{width:100%;border-radius:8px;border:1px solid var(--line);margin-top:8px;background:#000;max-height:200px}
 #recinfo{font-variant-numeric:tabular-nums}
+#diag{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:calc(56px + env(safe-area-inset-top,0px));z-index:6;max-width:min(440px,calc(100% - 24px));background:rgba(10,12,15,.94);border:1px solid var(--ice);border-radius:10px;padding:12px 14px;display:grid;gap:6px;font-size:13px}
+#diag small{color:var(--mute);overflow-wrap:anywhere}
+#diag button{justify-self:start}
 #hint{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:rgba(10,12,15,.8);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:5}
 #hint.show{opacity:1}
 #err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--cr)}
@@ -105,6 +108,7 @@ input[type=color]{width:100%;height:32px;border:1px solid var(--line);border-rad
   <div id="stage"><canvas id="c"></canvas></div>
   <div id="err"></div>
   <div id="brand" class="ui"><b>LAY REMIX · CYBER MACHINE V01</b><span id="scnlabel">Scene 01 · Cyber Awakening</span></div>
+  <div id="diag" hidden><b>Problem detected</b><span id="diagmsg"></span><small id="diaginfo"></small><button id="diagclose">Close</button></div>
   <div id="hint">Event mode. Press H or long-press the screen to show controls.</div>
 
   <aside id="panel" class="ui" aria-label="Controls">
@@ -173,6 +177,7 @@ input[type=color]{width:100%;height:32px;border:1px solid var(--line);border-rad
       <input type="number" id="ch" min="64" max="8192" value="720" aria-label="Custom height">
     </div>
     <div class="row"><label for="fps">Frame rate</label><select id="fps"><option value="60">60 FPS</option><option value="30">30 FPS</option></select><span></span></div>
+    <label class="chk"><input type="checkbox" id="safe"> Safe mode (no glow, trails or glitch; for devices that show a black screen)</label>
     <div class="note" id="perf">–</div>
 
     <h3>Record</h3>
@@ -342,7 +347,7 @@ const rimR = new THREE.SpotLight(0x92d9ff, 700, 50, 0.45, 0.7, 2); rimR.position
 scene.add(rimL, rimL.target, rimR, rimR.target);
 const fill = new THREE.PointLight(0xdfe8f0, 25, 40, 2); fill.position.set(0, 3, 12); scene.add(fill);
 const kickLight = new THREE.PointLight(0x92d9ff, 0, 30, 2); scene.add(kickLight);
-const sweepLight = new THREE.PointLight(0xffffff, 0, 18, 2); scene.add(sweepLight);
+const sweepLight = new THREE.PointLight(0xffffff, 0, 14, 2); scene.add(sweepLight);
 
 // ---------------------------------------------------------------- stage: floor, platform, structures
 const stageGroup = new THREE.Group(); scene.add(stageGroup);
@@ -628,7 +633,7 @@ const cableMat = patch(new THREE.MeshPhysicalMaterial({ color: 0x0a0b0e, metalne
     }`,
   vNormal: `float t0 = aParam.x; float e = 0.012;
     vec3 c0 = cablePos(t0); vec3 c1 = cablePos(min(t0 + e, 1.0)); vec3 cm = cablePos(max(t0 - e, 0.0));
-    vec3 Tg = normalize(c1 - cm);
+    vec3 Tg = normalize(c1 - cm + vec3(1e-5, 0.0, 0.0));
     vec3 refv = abs(Tg.y) < 0.95 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
     vec3 Nn = normalize(cross(Tg, refv)); vec3 Bn = cross(Tg, Nn);
     float rr = aCable2.z * (1.0 - 0.5 * t0) * (1.0 - smoothstep(0.93, 1.0, t0)) * (1.0 + uSub * 0.25);
@@ -927,7 +932,7 @@ for (let i = 0; i < 5; i++) {
       vec3 rpath(float s){ float a = s*7.5 + uTime*0.25 + uOff; float r = uRad + sin(s*7.0 + uTime*0.6 + uOff*3.0)*1.5;
         return vec3(cos(a)*r, sin(s*5.0 + uTime*0.4 + uOff*2.0)*2.6, sin(a)*r); }`,
     vNormal: `float s = position.x + 0.5; float wv = position.y;
-      vec3 c0 = rpath(s); vec3 c1 = rpath(s + 0.002); vec3 Tg = normalize(c1 - c0);
+      vec3 c0 = rpath(s); vec3 c1 = rpath(s + 0.002); vec3 Tg = normalize(c1 - c0 + vec3(1e-5, 0.0, 0.0));
       vec3 radial = normalize(vec3(c0.x, 0.0, c0.z)); float tw = s*9.0 + uTime*0.8 + uOff;
       vec3 Wd = normalize(cos(tw)*vec3(0.0,1.0,0.0) + sin(tw)*radial); Wd = normalize(Wd - Tg*dot(Wd,Tg));
       vec3 objectNormal = normalize(cross(Tg, Wd));
@@ -970,13 +975,13 @@ const specVals = new Float32Array(SPEC_N);
 const waveMatBase = new THREE.ShaderMaterial({
   uniforms: { uA: { value: 0 }, uColor: { value: new THREE.Color(PAL.ice) } },
   vertexShader: `varying float vR; void main(){ vR = length(position.xy); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-  fragmentShader: `uniform float uA; uniform vec3 uColor; varying float vR; void main(){ float a = smoothstep(0.86,0.99,vR)*(1.0-smoothstep(0.99,1.0,vR)) + smoothstep(0.6,1.0,vR)*0.25; gl_FragColor = vec4(uColor*a*uA*3.0,1.0); }`,
+  fragmentShader: `uniform float uA; uniform vec3 uColor; varying float vR; void main(){ float a = smoothstep(0.86,0.99,vR)*(1.0-smoothstep(0.99,1.0,vR)) + smoothstep(0.75,1.0,vR)*0.12; gl_FragColor = vec4(uColor*a*uA*2.2,1.0); }`,
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
 });
 const shellMatBase = new THREE.ShaderMaterial({
   uniforms: { uA: { value: 0 }, uColor: { value: new THREE.Color(0xffffff) } },
   vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vV = mv.xyz; vN = normalMatrix*normal; gl_Position = projectionMatrix*mv; }`,
-  fragmentShader: `uniform float uA; uniform vec3 uColor; varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0-abs(dot(normalize(vN),normalize(-vV))); gl_FragColor = vec4(uColor*pow(f,3.0)*uA*2.5,1.0); }`,
+  fragmentShader: `uniform float uA; uniform vec3 uColor; varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0-abs(dot(normalize(vN),normalize(-vV))); gl_FragColor = vec4(uColor*pow(f,4.0)*uA*1.1,1.0); }`,
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
 });
 const waves = [];
@@ -988,13 +993,24 @@ for (let i = 0; i < 12; i++) {
 function spawnWave(pos, mode, strength = 1) {
   const shell = mode === 'shell';
   const w = waves.filter((x) => x.shell === shell).sort((a, b) => b.age / b.life - a.age / a.life)[0];
-  w.age = 0; w.life = shell ? 1.3 : 1.1; w.str = strength; w.maxS = shell ? 22 : (mode === 'floor' ? 34 : 24);
+  w.age = 0; w.life = shell ? 1.3 : 1.1; w.str = strength; w.maxS = shell ? 9 : (mode === 'floor' ? 30 : 14);
   w.m.position.copy(pos); w.m.visible = true;
   if (mode === 'floor') { w.m.rotation.set(-Math.PI / 2, 0, 0); w.m.position.y = 0.06; }
   else if (mode === 'face') { w.m.quaternion.copy(camera.quaternion); }
 }
 
 // ---------------------------------------------------------------- post-processing
+// Caps every pixel right after the scene is drawn and replaces invalid values. Phones and tablets store
+// these buffers at half precision, where an extreme highlight overflows and the glow pass turns the whole screen black.
+const ClampShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv);
+      bool bad = !(c.r >= 0.0 && c.r < 60000.0) || !(c.g >= 0.0 && c.g < 60000.0) || !(c.b >= 0.0 && c.b < 60000.0);
+      vec3 col = bad ? vec3(0.0) : min(c.rgb, vec3(16.0));
+      gl_FragColor = vec4(col, 1.0); }`
+};
 const FinalShader = {
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGlitch: { value: 0 }, uRGB: { value: 1 }, uGrain: { value: 0.03 }, uVig: { value: 0.75 }, uRes: { value: new THREE.Vector2(1, 1) } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
@@ -1014,6 +1030,7 @@ const FinalShader = {
       vec2 dir = uv - 0.5;
       float ca = uRGB*(0.0015 + 0.008*g);
       vec3 col = vec3(texture2D(tDiffuse, uv + dir*ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - dir*ca*1.4).b);
+      col = clamp(col, 0.0, 24.0);
       float l = dot(col, vec3(0.2126,0.7152,0.0722));
       float red = clamp((col.r - max(col.g, col.b))/(col.r + 1e-4), 0.0, 1.0);
       col = mix(col, vec3(l), red);
@@ -1031,9 +1048,9 @@ function buildComposer() {
   composer = new EffectComposer(renderer, rt);
   renderPass = new RenderPass(scene, camera);
   afterPass = new AfterimagePass(0.5);
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.55, 0.85);
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.4, 0.92);
   finalPass = new ShaderPass(FinalShader);
-  composer.addPass(renderPass); composer.addPass(afterPass); composer.addPass(bloomPass); composer.addPass(finalPass); composer.addPass(new OutputPass());
+  composer.addPass(renderPass); composer.addPass(new ShaderPass(ClampShader)); composer.addPass(afterPass); composer.addPass(bloomPass); composer.addPass(finalPass); composer.addPass(new OutputPass());
 }
 let curW = 0, curH = 0;
 function targetSize() {
@@ -1064,6 +1081,7 @@ function applyQuality() {
   if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
   scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
   S.renderScale = q.maxScale; curW = curH = 0; applySize();
+  try { localStorage.setItem('layremix.quality', S.quality); } catch (e) { }
 }
 
 // ---------------------------------------------------------------- audio engine (Web Audio FFT, onsets, drops)
@@ -1071,7 +1089,7 @@ function applyQuality() {
 // so they keep sample-accurate timing even when rendering is slow.
 const WORKLET_SRC = `
 class LRAnalyzer extends AudioWorkletProcessor {
-  constructor() { super(); this.k = 1.6; this.acc = [0,0,0,0]; this.n = 0; this.hop = 512; this.peak = [1e-4,1e-4,1e-4,1e-4];
+  constructor() { super(); this.k = 1.6; this.acc = [0,0,0,0]; this.n = 0; this.hop = 512; this.peak = [1e-4,1e-4,1e-4,1e-4]; this.m = [0,0,0,0];
     this.hist = []; this.prevL = []; this.last = -1; this.eS = 0; this.eL = 0; this.low = 0; this.armed = false; this.tPlay = 0; this.cnt = 0;
     this.port.onmessage = (e) => { if (e.data.k) this.k = e.data.k; if (e.data.reset) { this.hist = []; this.last = -1; this.armed = false; this.low = 0; this.tPlay = 0; this.eS = this.eL = 0; } }; }
   process(inputs) {
@@ -1081,14 +1099,14 @@ class LRAnalyzer extends AudioWorkletProcessor {
     this.n += len;
     if (this.n < this.hop) return true;
     const dt = this.n / sampleRate, rms = this.acc.map((a) => Math.sqrt(a / this.n)); this.acc = [0,0,0,0]; this.n = 0;
-    const lv = rms.map((r, i) => { this.peak[i] = Math.max(r, this.peak[i] * Math.exp(-dt / 8), 1e-4); return Math.min(1, r / this.peak[i]); });
+    const lv = rms.map((r, i) => { this.peak[i] = Math.max(r, this.peak[i] * Math.exp(-dt / 8), 1e-4); this.m[i] += (r - this.m[i]) * (1 - Math.exp(-dt / 1.5)); const b = 0.7 * this.m[i]; return Math.max(0, Math.min(1, (r - b) / (this.peak[i] - b + 1e-6))); });
     const L = Math.log10(rms[0] + rms[1] + 1e-5); this.prevL.push(L); if (this.prevL.length > 4) this.prevL.shift();
     const ref = this.prevL.length > 1 ? Math.min(...this.prevL.slice(0, -1)) : L, flux = Math.max(0, L - ref);
     this.hist.push(flux); if (this.hist.length > 86) this.hist.shift();
     const m = this.hist.reduce((a, b) => a + b, 0) / this.hist.length, sd = Math.sqrt(this.hist.reduce((a, b) => a + (b - m) * (b - m), 0) / this.hist.length);
     const t = currentTime; let hit = false, drop = false;
-    if (this.hist.length > 30 && flux > m + this.k * sd && flux > 0.04 && t - this.last > 0.22 && lv[0] + lv[1] > 0.35) { hit = true; this.last = t; }
-    const en = (lv[0] + lv[1]) / 2; this.eS += (en - this.eS) * (1 - Math.exp(-dt / 0.35)); this.eL += (en - this.eL) * (1 - Math.exp(-dt / 7));
+    if (this.hist.length > 30 && flux > m + this.k * sd && flux > 0.04 && t - this.last > 0.22 && rms[0] + rms[1] > 0.25 * (this.peak[0] + this.peak[1])) { hit = true; this.last = t; }
+    const en = (rms[0] / this.peak[0] + rms[1] / this.peak[1]) / 2; this.eS += (en - this.eS) * (1 - Math.exp(-dt / 0.35)); this.eL += (en - this.eL) * (1 - Math.exp(-dt / 7));
     this.tPlay += dt;
     if (this.eL > 0.15 && this.eS < 0.5 * this.eL) this.low += dt; else if (this.eS > 0.8 * this.eL) this.low = Math.max(0, this.low - dt * 0.3);
     if (this.low > 2.2) this.armed = true;
@@ -1131,8 +1149,8 @@ const AU = {
   onWorklet(d) {
     if (!this.playing) return;
     const shp = (v, f) => clamp((v - f) / (1 - f), 0, 1);
-    const v = { sub: shp(d.lv[0], 0.22), bass: shp(d.lv[1], 0.22), mid: shp(d.lv[2], 0.18), high: shp(d.lv[3], 0.1) };
-    const r = this.raw; r.sub = Math.max(r.sub, v.sub); r.bass = Math.max(r.bass, v.bass); r.mid = Math.max(r.mid, v.mid); r.high = Math.max(r.high, v.high);
+    const v = { sub: shp(d.lv[0], 0.04), bass: shp(d.lv[1], 0.04), mid: shp(d.lv[2], 0.04), high: shp(d.lv[3], 0.04) };
+    const r = this.raw; r.sub += v.sub; r.bass += v.bass; r.mid += v.mid; r.high += v.high; r.n = (r.n || 0) + 1;
     this.last = v; this.tickSeen = true;
     if (d.hit) {
       this.pendHit = true; this.kicks++;
@@ -1184,10 +1202,11 @@ const AU = {
     if (!this.playing) {
       const f = Math.exp(-dt * 3); this.sub *= f; this.bass *= f; this.mid *= f; this.high *= f; this.kick *= Math.exp(-dt * 7); this.level *= f; return;
     }
-    const r = this.tickSeen ? this.raw : (this.last || this.raw), sm = (c, t, a, rr) => c + (t - c) * (1 - Math.exp(-dt * (t > c ? a : rr)));
+    const w0 = this.raw, nn = w0.n || 0;
+    const r = this.mode === 'worklet' ? (nn ? { sub: w0.sub / nn, bass: w0.bass / nn, mid: w0.mid / nn, high: w0.high / nn } : (this.last || w0)) : (this.tickSeen ? w0 : (this.last || w0)), sm = (c, t, a, rr) => c + (t - c) * (1 - Math.exp(-dt * (t > c ? a : rr)));
     this.sub = sm(this.sub, r.sub, 16, 3.5); this.bass = sm(this.bass, r.bass, 18, 5); this.mid = sm(this.mid, r.mid, 10, 4); this.high = sm(this.high, r.high, 22, 6);
     this.level = sm(this.level, (r.sub + r.bass + r.mid + r.high) / 4, 8, 2);
-    if (this.tickSeen) { const w = this.raw; w.sub = w.bass = w.mid = w.high = 0; this.tickSeen = false; }
+    if (this.tickSeen) { const w = this.raw; w.sub = w.bass = w.mid = w.high = 0; w.n = 0; this.tickSeen = false; }
     if (this.hit) this.kick = 1; else this.kick *= Math.exp(-dt * 7);
   },
   spectrum(out) {
@@ -1210,7 +1229,7 @@ const SCN = [
   { name: 'Chrome Revolution', sub: 'Logo reveal, rings, spheres', char: 1, cpos: [0, 0, -9], wing: 0.75, arms: 0.75, logo: 1, lpos: [0, 4.3, 2.5], ls: 1, rings: 1, orbit: 1, liquid: 0.08, tunnel: 0, beams: 0.8, trails: 0.25, cone: 0.36, focus: [0, 4.3, 2.5], spec: 1, struct: 1 },
   { name: 'Liquid Metal', sub: 'Flowing chrome around the logo', char: 0, cpos: [0, -15, -9], wing: 0, arms: 0, logo: 1, lpos: [0, 4.3, 0], ls: 0.95, rings: 0.45, orbit: 0.9, liquid: 1, tunnel: 0, beams: 0.6, trails: 0.35, cone: 0.4, focus: [0, 4.3, 0], spec: 0.6, struct: 0.8 },
   { name: 'Infinite Machine', sub: 'Industrial tunnel run', char: 0, cpos: [0, -15, -9], wing: 0, arms: 0, logo: 0.9, lpos: [0, 7.5, -70], ls: 2.2, rings: 0, orbit: 0.15, liquid: 0, tunnel: 1, beams: 0.25, trails: 0.5, cone: 0.4, focus: [0, 5, -20], spec: 0, struct: 0.2 },
-  { name: 'Bass Drop Overload', sub: 'Everything, full impact', char: 1, cpos: [0, 0, 0], wing: 1.15, arms: 1, logo: 1, lpos: [0, 8.1, 0.8], ls: 0.6, rings: 1, orbit: 1, liquid: 0.22, tunnel: 0, beams: 1, trails: 0.55, cone: 0.34, focus: [0, 3.8, 0], spec: 1, struct: 1 }
+  { name: 'Bass Drop Overload', sub: 'Everything, full impact', char: 1, cpos: [0, 0, 0], wing: 1.15, arms: 1, logo: 1, lpos: [0, 8.1, 0.8], ls: 0.6, rings: 1, orbit: 1, liquid: 0.22, tunnel: 0, beams: 0.8, trails: 0.3, cone: 0.34, focus: [0, 3.8, 0], spec: 1, struct: 1 }
 ];
 const P = { char: 1, cx: 0, cy: 0, cz: 0, wing: 0, arms: 0, awake: 0, logo: 0, lx: 0, ly: 11, lz: -8, ls: 0.6, rings: 0, orbit: 0.3, liquid: 0, tunnel: 0, beams: 0.4, trails: 0.15, cone: 0.13, fx: 0, fy: 3.8, fz: 0, spec: 0.5, struct: 0.5, light: 0 };
 function setScene(i) {
@@ -1287,7 +1306,7 @@ function update(dt) {
   CABLE_U.uWing.value = P.wing * (0.25 + 0.75 * P.awake) + A.kick * 0.06 * S.intensity;
   CABLE_U.uSub.value = A.sub; CABLE_U.uWave.value = 0.1 + A.mid * 0.35 + A.sub * 0.25 + (AU.playing ? 0 : 0.08 * (1 + Math.sin(t * 0.4)));
   CABLE_U.uFlow.value = S.flow; CABLE_U.uTime.value = t;
-  CABLE_U.uPulse.value = (0.25 + A.high * 1.2 + A.kick * 1.4 * S.intensity) * P.awake * P.light;
+  CABLE_U.uPulse.value = Math.min(1.8, (0.25 + A.high * 0.6 + A.kick * 0.9 * S.intensity) * P.awake * P.light);
   CABLE_U.uFlash.value = S.flash * S.intensity + (S.scene === 5 ? A.kick * 0.35 * S.intensity : 0);
   CABLE_U.uPulseCol.value.copy(S.accent).lerp(colTmp.set(0xffffff), 0.35);
   if (cables) cables.visible = hero.root.visible;
@@ -1313,7 +1332,7 @@ function update(dt) {
   LOGO_U.uGlowBase.value = (0.035 + P.tunnel * 0.3) * P.light;
   const lf = 1 + A.kick * LS.flash * 1.2 * S.intensity + LOGO_U.uSweepAmt.value * 0.2;
   LOGO_U.uFaceGlow.value = LS.glow * lf * (0.35 + 0.65 * P.light); LOGO_U.uEdge.value = LS.edge * 0.35 * lf * P.light; LOGO_U.uRim.value = 1.2; LOGO_U.uTime.value = t; LOGO_U.uLX.value = P.lx; LOGO_U.uLS.value = Math.max(lsc, 0.01); LOGO_U.uAccent.value.copy(S.accent);
-  sweepLight.position.set(P.lx + LOGO_U.uSweep.value * lsc, P.ly + 1.5, P.lz + 3.5); sweepLight.intensity = LOGO_U.uSweepAmt.value * 90 * P.logo;
+  sweepLight.position.set(P.lx + LOGO_U.uSweep.value * lsc, P.ly + 1.5, P.lz + 3.5); sweepLight.intensity = LOGO_U.uSweepAmt.value * 60 * P.logo;
 
   // orbit systems around the focus
   orbitGroup.position.copy(focus);
@@ -1368,7 +1387,7 @@ function update(dt) {
   // structures, beams, particles, spectrum
   for (let i = 0; i < PILLARS; i++) {
     const v = AU.playing ? specVals[Math.floor(i / PILLARS * SPEC_N * 0.7)] : 0.25 + 0.2 * Math.sin(t * 0.8 + i * 0.6);
-    stripMesh.setColorAt(i, colTmp.copy(i % 3 ? S.accent : new THREE.Color(1, 1, 1)).multiplyScalar((0.3 + v * 2.6) * P.light * P.struct));
+    stripMesh.setColorAt(i, colTmp.copy(i % 3 ? S.accent : new THREE.Color(1, 1, 1)).multiplyScalar((0.3 + v * 1.6) * P.light * P.struct));
   }
   stripMesh.instanceColor.needsUpdate = true;
   shaftMat.opacity = (0.12 + A.high * 0.1 + A.kick * 0.12) * P.light;
@@ -1388,8 +1407,8 @@ function update(dt) {
     for (let i = 0; i < SPEC_N; i++) {
       const ang = Math.PI * (1.1 + 0.8 * i / (SPEC_N - 1)), v = AU.playing ? specVals[i] : 0.04 + 0.03 * Math.sin(t * 1.5 + i * 0.3);
       dummy.position.set(Math.cos(ang) * 13, 0, Math.sin(ang) * 9 - 2); dummy.rotation.set(0, -ang, 0);
-      dummy.scale.set(1, Math.max(0.02, v * 5.5 * P.spec), 1); dummy.updateMatrix(); specMesh.setMatrixAt(i, dummy.matrix);
-      specMesh.setColorAt(i, colTmp.copy(S.accent).lerp(new THREE.Color(1, 1, 1), v).multiplyScalar((0.6 + v * 2.2) * P.light));
+      dummy.scale.set(1, Math.max(0.02, v * 4 * P.spec), 1); dummy.updateMatrix(); specMesh.setMatrixAt(i, dummy.matrix);
+      specMesh.setColorAt(i, colTmp.copy(S.accent).lerp(new THREE.Color(1, 1, 1), v * 0.6).multiplyScalar((0.35 + v * 1.1) * P.light));
     }
     specMesh.instanceMatrix.needsUpdate = specMesh.instanceColor.needsUpdate = true;
   }
@@ -1398,8 +1417,8 @@ function update(dt) {
   if (AU.hit && S.intensity > 0.05) {
     const strong = A.sub > 0.45 || S.scene === 5;
     spawnWave(new THREE.Vector3(P.fx, 0, P.fz), 'floor', strong ? 1 : 0.6);
-    if (strong && (S.scene === 5 || S.scene === 2) && S.kicksInScene % 2 === 0) spawnWave(focus, 'face', 0.9);
-    if (S.scene === 5 && S.kicksInScene % 8 === 0) spawnWave(focus, 'shell', 1);
+    if (strong && (S.scene === 5 || S.scene === 2) && S.kicksInScene % 4 === 0) spawnWave(focus, 'face', 0.6);
+    if (S.scene === 5 && S.kicksInScene % 16 === 0) spawnWave(focus, 'shell', 0.8);
   }
   for (const w of waves) {
     if (!w.m.visible) continue;
@@ -1412,16 +1431,16 @@ function update(dt) {
 
   // lights
   const L = P.light;
-  key.intensity = 950 * L * (0.85 + A.bass * 0.35); key.angle = P.cone; key.target.position.set(P.cx, 3.6 + P.cy, P.cz); key.position.set(P.cx + Math.sin(t * 0.2) * 1.5, 17, P.cz + 6);
+  key.intensity = 820 * L * (0.85 + A.bass * 0.25); key.angle = P.cone; key.target.position.set(P.cx, 3.6 + P.cy, P.cz); key.position.set(P.cx + Math.sin(t * 0.2) * 1.5, 17, P.cz + 6);
   rimL.intensity = rimR.intensity = 750 * L * (0.7 + A.high * 0.6) * (S.scene === 0 ? 0.6 : 1);
   rimL.color.copy(S.accent); rimR.color.copy(S.accent);
   rimL.target.position.copy(focus); rimR.target.position.copy(focus);
   fill.intensity = 22 * L;
-  kickLight.position.copy(focus).add(tmpV.set(0, 0, 2)); kickLight.intensity = A.kick * 120 * S.intensity * L; kickLight.color.copy(S.accent);
-  MAT.glow.color.copy(S.accent).multiplyScalar((0.6 + A.high * 2.5 + A.kick * 2) * (0.1 + 0.9 * P.awake) * L * 2.2);
-  MAT.glowWhite.color.setScalar((1.2 + A.kick * 2) * L * 1.5);
+  kickLight.position.copy(focus).add(tmpV.set(0, 2.5, 7)); kickLight.intensity = A.kick * 45 * S.intensity * L; kickLight.color.copy(S.accent);
+  MAT.glow.color.copy(S.accent).multiplyScalar(Math.min(4, (0.6 + A.high * 1.2 + A.kick * 1.1) * (0.1 + 0.9 * P.awake) * L * 1.7));
+  MAT.glowWhite.color.setScalar(Math.min(3, (1.2 + A.kick) * L * 1.3));
   scene.fog.density = lerp(0.016, 0.0075, P.tunnel);
-  renderer.toneMappingExposure = 0.95 + S.flash * 0.6 + A.kick * 0.08 * S.intensity;
+  renderer.toneMappingExposure = 0.95 + S.flash * 0.4 + A.kick * 0.05 * S.intensity;
 
   // camera
   S.camTime += dt * S.camSpeed;
@@ -1440,11 +1459,42 @@ function update(dt) {
   finalPass.uniforms.uTime.value = t;
   finalPass.uniforms.uGlitch.value = S.glitch * (0.02 + A.kick * (S.scene === 5 ? 0.45 : 0.15) + S.burst * 0.5 + S.flash * 0.5);
   finalPass.uniforms.uRGB.value = 0.6 + S.glitch;
-  bloomPass.strength = S.bloom * (0.55 + A.high * 0.45 + A.kick * 0.35 * S.intensity + S.flash * 0.6);
-  afterPass.uniforms.damp.value = clamp(P.trails * S.trails * (0.55 + A.mid * 0.3), 0, 0.88);
+  bloomPass.strength = S.bloom * (0.42 + A.high * 0.2 + A.kick * 0.18 * S.intensity + S.flash * 0.35);
+  afterPass.uniforms.damp.value = clamp(P.trails * S.trails * (0.5 + A.mid * 0.15), 0, 0.6);
 }
 
 // ---------------------------------------------------------------- loop
+let errRun = 0, blackRuns = 0, lastBlackCheck = 0;
+const px = new Uint8Array(4 * 64);
+function blackCheck(now) {
+  if (S.safe || now - lastBlackCheck < 3000 || P.light < 0.6) return;
+  lastBlackCheck = now;
+  let mx = 0;
+  try {
+    for (let k = 0; k < 9; k++) {
+      const x = Math.floor(curW * (0.2 + 0.3 * (k % 3))), y = Math.floor(curH * (0.2 + 0.3 * Math.floor(k / 3)));
+      gl.readPixels(x, y, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      for (let i = 0; i < px.length; i += 4) mx = Math.max(mx, px[i], px[i + 1], px[i + 2]);
+    }
+  } catch (e) { return; }
+  blackRuns = mx < 3 ? blackRuns + 1 : 0;
+  if (blackRuns >= 3) setSafe(true, 'The picture stayed completely black with effects on, so effects were switched off automatically.');
+}
+function setSafe(on, why) {
+  S.safe = on; $('safe').checked = on; blackRuns = 0;
+  try { localStorage.setItem('layremix.safe', on ? '1' : '0'); } catch (e) { }
+  if (why) showDiag(why + ' The visuals keep running in safe mode. You can try turning Safe mode off again in Controls → Output.');
+}
+function deviceInfo() {
+  let gpu = '';
+  try { const ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) { }
+  return `${navigator.userAgent.replace(/^Mozilla\/5.0 /, '')} · WebGL${renderer.capabilities.isWebGL2 ? '2' : '1'} · ${gpu} · ${S.quality} · ${curW}×${curH}`;
+}
+function showDiag(msg) { $('diagmsg').textContent = msg; $('diaginfo').textContent = deviceInfo(); $('diag').hidden = false; }
+$('diagclose').onclick = () => { $('diag').hidden = true; };
+$('safe').onchange = (e) => setSafe(e.target.checked, null);
+addEventListener('error', (e) => showDiag('Script error: ' + (e.message || 'unknown') + (e.lineno ? ' (line ' + e.lineno + ')' : '')));
+addEventListener('unhandledrejection', (e) => { const m = String(e.reason && e.reason.message || e.reason || ''); if (!/play\(\)|AbortError|NotAllowedError|interrupted/i.test(m)) showDiag('Error: ' + m); });
 let lastFrame = performance.now(), fpsAcc = 0, fpsN = 0, fpsShown = 0, slowT = 0, fastT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -1452,10 +1502,17 @@ function frame(now) {
   if (now - lastFrame < minDt - 2) return;
   const dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
   try {
-    update(dt); composer.render(dt);
+    update(dt);
+    if (S.safe) renderer.render(scene, camera); else composer.render(dt);
+    blackCheck(now);
     // copy the finished frame while it is still in the drawing buffer, so recordings are never black
     if (rec && recCtx) recCtx.drawImage(canvas, 0, 0, recCanvas.width, recCanvas.height);
-  } catch (e) { console.error(e); }
+    errRun = 0;
+  } catch (e) {
+    console.error(e); errRun++;
+    if (errRun === 3 && !S.safe) setSafe(true, 'The effects layer failed on this device, so effects were switched off: ' + (e && e.message || e));
+    else if (errRun === 3) showDiag('Rendering failed: ' + (e && e.message || e));
+  }
   fpsAcc += dt; fpsN++;
   if (fpsAcc > 1) {
     fpsShown = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
@@ -1648,6 +1705,7 @@ function stopRec() { if (rec && rec.state !== 'inactive') rec.stop(); }
 $('recbtn').onclick = startRec; $('recstop').onclick = stopRec;
 
 // ---------------------------------------------------------------- boot
+try { const q = localStorage.getItem('layremix.quality'); if (QUAL[q]) { S.quality = q; $('quality').value = q; } if (localStorage.getItem('layremix.safe') === '1') { S.safe = true; $('safe').checked = true; } } catch (e) { }
 applyQuality();
 (async () => {
   let saved = null; try { saved = JSON.parse(localStorage.getItem('layremix.logo') || 'null'); } catch (e) { }
