@@ -1,7 +1,7 @@
-const CACHE = 'layremix-v1';
+const CACHE = 'layremix-v2';
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png",
-  "./vendor/three/build/three.module.js",
+  "./vendor/three/build/three.module.min.js",
   "./vendor/three/jsm/geometries/BoxLineGeometry.js",
   "./vendor/three/jsm/geometries/ConvexGeometry.js",
   "./vendor/three/jsm/geometries/DecalGeometry.js",
