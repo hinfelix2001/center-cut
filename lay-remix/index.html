@@ -17,88 +17,160 @@
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,800;1,900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@1,900&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE occasion: a festival LED rig, hushed technical control surface
-   IDEA the visual is the page; controls behave like a lighting desk's side rack
+/* VOICE occasion: a 2027 festival control surface, quiet glass over a loud stage
+   IDEA the visual is the page; controls live in a floating glass dock like a pro media app
    PICTURE full-bleed WebGL stage: chrome humanoid, cable wings, extruded logo
-   COLOUR ground #08090B, graphite #292D34, chrome #BFC7D0, ice #92D9FF, white #F5F5F5
-   TYPE Archivo 800 display + Archivo 400/600 text
-   LAYOUT canvas fills the screen; laptop: right rack + bottom transport; phone: transport + bottom sheet */
-:root{color-scheme:dark;--bg:#08090b;--gr:#292d34;--cr:#bfc7d0;--ice:#92d9ff;--wh:#f5f5f5;--line:rgba(191,199,208,.16);--panel:rgba(9,11,14,.86);--mute:#9aa3ad}
+   COLOUR ground #08090B, glass graphite, chrome #BFC7D0, ice #92D9FF, white #F5F5F5
+   TYPE Geist 600 display + Geist 400/500 text, Geist Mono for live readouts
+   LAYOUT canvas fills the screen; floating HUD top, glass dock bottom, tabbed sheet above the dock */
+:root{color-scheme:dark;--bg:#08090b;--ice:#92d9ff;--wh:#f5f5f5;--txt:#eef2f6;--mute:#8d96a1;--cr:#bfc7d0;--glass:rgba(17,19,24,.62);--glass2:rgba(255,255,255,.055);--stroke:rgba(255,255,255,.09);--stroke2:rgba(255,255,255,.16);--line:rgba(255,255,255,.09);--r:18px;--dockh:132px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;background:#000;color:var(--wh);font:14px/1.45 Archivo,system-ui,sans-serif;overflow:hidden}
+html,body{height:100%;margin:0;background:#000;color:var(--txt);font:14px/1.45 Geist,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+.mono{font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
 #app{position:fixed;inset:0;background:#000}
 #stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #c{display:block;background:#08090b}
-.ui{transition:opacity .35s}
+.ui{transition:opacity .35s,transform .35s}
 body.event .ui{opacity:0;pointer-events:none}
 body.event,body.event canvas{cursor:none}
-#brand{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));pointer-events:none}
-#brand b{display:block;font-weight:800;font-size:15px;letter-spacing:-.01em}
-#brand span{color:var(--cr);font-size:13px}
-#bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:linear-gradient(to top,rgba(4,5,6,.92),rgba(4,5,6,.6) 70%,transparent)}
-#seekwrap{flex:1 1 260px;display:flex;align-items:center;gap:8px}
-#seekwrap span{font-variant-numeric:tabular-nums;color:var(--cr);font-size:13px;white-space:nowrap}
-button,.btn{appearance:none;border:1px solid var(--line);background:rgba(41,45,52,.55);color:var(--wh);font:600 13px Archivo,system-ui,sans-serif;padding:0 12px;height:36px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-button:hover,.btn:hover{border-color:rgba(146,217,255,.55)}
-button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible{outline:2px solid var(--ice);outline-offset:1px}
-button.on{background:rgba(146,217,255,.16);border-color:var(--ice);color:#e9f7ff}
-button.primary{background:var(--wh);color:#08090b;border-color:var(--wh)}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.glass{background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 50px rgba(0,0,0,.45)}
+
+/* HUD */
+#hud{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.hud-l{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 10px;border-radius:14px}
+#hudlogo{height:18px;width:auto;display:block;opacity:.95}
+.hud-scn{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.hud-scn b{font:600 12px "Geist Mono",monospace;color:var(--ice)}
+.hud-scn span{font-weight:500;font-size:13px;color:var(--txt)}
+.hud-r{display:flex;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:999px;font:600 12px "Geist Mono",monospace;color:var(--txt);white-space:nowrap}
+#kickdot{width:8px;height:8px;border-radius:50%;background:#5b636e;transition:transform .08s,background .2s,box-shadow .2s}
+#kickdot.live{background:var(--ice);box-shadow:0 0 12px var(--ice)}
+#recpill{color:#fff}
+
+/* dock */
+#dock{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(780px,calc(100% - 24px));border-radius:22px;padding:12px 12px 10px;display:grid;gap:10px}
+.transport{display:flex;align-items:center;gap:12px}
+.playbtn{width:50px;height:50px;border-radius:50%;background:var(--wh);color:#08090b;border:0;display:grid;place-items:center;flex:none;box-shadow:0 0 0 0 rgba(146,217,255,.5);transition:transform .15s,box-shadow .3s}
+.playbtn svg.i{width:22px;height:22px;stroke:none;fill:currentColor}
+.playbtn:active{transform:scale(.94)}
+.playbtn.on{box-shadow:0 0 28px rgba(146,217,255,.45)}
+#wave{position:relative;flex:1;height:46px;border-radius:12px;background:rgba(255,255,255,.035);overflow:hidden}
+#wavec{position:absolute;inset:0;width:100%;height:100%}
+#wave input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.time{font-size:12px;color:var(--mute);white-space:nowrap}
+.time #tcur{color:var(--txt)}
+.tabs{display:flex;align-items:center;gap:4px}
+.tabs .sp{flex:1}
+.tab,.ico{appearance:none;border:0;background:transparent;color:var(--mute);height:40px;min-width:40px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font:500 13px Geist,system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s}
+.tab:hover,.ico:hover{color:var(--txt);background:var(--glass2)}
+.tab.on{color:#08090b;background:var(--ice)}
+.ico.on{color:var(--ice)}
+.tab.rec-on{color:#08090b;background:#fff}
+.volwrap{display:flex;align-items:center;gap:6px;color:var(--mute);padding:0 6px}
+#vol{width:84px}
+.vdiv{width:1px;height:22px;background:var(--stroke);margin:0 4px}
+
+/* sheet */
+#panel{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(var(--dockh) + 26px + env(safe-area-inset-bottom,0px));top:calc(64px + env(safe-area-inset-top,0px));width:380px;border-radius:22px;display:flex;flex-direction:column;overflow:hidden;transition:opacity .25s,transform .25s}
+#panel.closed{opacity:0;transform:translateY(14px) scale(.98);pointer-events:none;visibility:hidden}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 6px 18px}
+.sheet-h b{font:600 17px Geist,sans-serif;letter-spacing:-.01em}
+.sheet-b{overflow-y:auto;padding:0 18px 18px;scrollbar-width:thin;flex:1}
+.sheet-b section{display:none}
+.sheet-b section.on{display:block}
+#panel h3{font-size:12.5px;font-weight:600;margin:16px 0 8px;color:var(--mute)}
+
+/* controls */
+button,.btn{appearance:none;border:1px solid var(--stroke);background:var(--glass2);color:var(--txt);font:500 13px Geist,system-ui,sans-serif;padding:0 14px;height:40px;border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:border-color .2s,background .2s}
+button:hover,.btn:hover{border-color:rgba(146,217,255,.5)}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+button.on{background:rgba(146,217,255,.14);border-color:var(--ice);color:#e9f7ff}
+button.primary,.btn.primary{background:var(--wh);color:#08090b;border-color:var(--wh);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
 .btn input{display:none}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent}
-input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,var(--ice) var(--p,50%),#353a42 var(--p,50%));border-radius:2px}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--wh);margin-top:-5.5px;border:0}
-input[type=range]::-moz-range-track{height:3px;background:#353a42}
-input[type=range]::-moz-range-progress{height:3px;background:var(--ice)}
-input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--wh);border:0}
-select,input[type=number]{background:#14171b;color:var(--wh);border:1px solid var(--line);border-radius:8px;height:36px;padding:0 8px;font:14px Archivo,system-ui,sans-serif;width:100%}
-#vol{width:90px}
-#panel{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:84px;width:330px;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 14px 14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);scrollbar-width:thin}
-#panel.closed{display:none}
-#panel h3{font-size:13px;font-weight:800;margin:14px 0 8px;color:var(--cr);letter-spacing:.01em}
-.row{display:grid;grid-template-columns:104px minmax(0,1fr) 40px;align-items:center;gap:8px;margin:2px 0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--ice) var(--p,50%),rgba(255,255,255,.12) var(--p,50%));border-radius:4px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;margin-top:-6px;border:0;box-shadow:0 0 0 4px rgba(146,217,255,.18)}
+input[type=range]::-moz-range-track{height:4px;background:rgba(255,255,255,.12);border-radius:4px}
+input[type=range]::-moz-range-progress{height:4px;background:var(--ice);border-radius:4px}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:0}
+select,input[type=number]{appearance:none;-webkit-appearance:none;background:rgba(255,255,255,.05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238d96a1' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--txt);border:1px solid var(--stroke);border-radius:12px;height:40px;padding:0 30px 0 12px;font:16px Geist,system-ui,sans-serif;width:100%}
+input[type=number]{background-image:none;padding:0 12px}
+select option{background:#14171b}
+.row{display:grid;grid-template-columns:104px minmax(0,1fr) 36px;align-items:center;gap:10px;margin:4px 0}
 .row label{color:var(--cr);font-size:13px}
-.row output{font-size:12px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.scn{height:auto;min-height:44px;flex-direction:column;align-items:flex-start;padding:6px 10px;text-align:left;white-space:normal;line-height:1.15}
+.row select,.row input[type=color]{grid-column:2/4}
+.row output{font:500 11.5px "Geist Mono",monospace;color:var(--mute);text-align:right}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.scn{height:auto;min-height:62px;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:10px 12px;text-align:left;white-space:normal;line-height:1.2;gap:3px;border-radius:14px}
 .scn small{color:var(--mute);font-weight:400;font-size:12px}
-.scn.on small{color:#cfeeff}
-.note{font-size:12.5px;color:var(--mute);margin:6px 0}
-.status{font-size:13px;color:var(--wh);margin:6px 0;display:flex;gap:8px;align-items:flex-start}
+.scn .n{font:600 11px "Geist Mono",monospace;color:var(--mute)}
+.scn.on{background:linear-gradient(160deg,rgba(146,217,255,.22),rgba(146,217,255,.06));border-color:var(--ice);box-shadow:0 0 24px rgba(146,217,255,.15)}
+.scn.on .n,.scn.on small{color:#d4f0ff}
+.note{font-size:12.5px;color:var(--mute);margin:8px 0;line-height:1.45}
+.status{font-size:13px;color:var(--txt);margin:8px 0;display:flex;gap:9px;align-items:flex-start}
 .dot{width:8px;height:8px;border-radius:50%;background:#4a515b;flex:none;margin-top:5px}
 .dot.live{background:var(--ice);box-shadow:0 0 10px var(--ice)}
-.meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}
-.meter{height:44px;background:#121519;border:1px solid var(--line);border-radius:6px;position:relative;overflow:hidden}
-.meter i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(to top,var(--ice),var(--wh))}
-.meter b{position:absolute;left:5px;top:3px;font-size:11px;font-weight:600;color:var(--cr);z-index:1}
-#kickdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2a2f36;vertical-align:-1px}
-.sw{width:100%;height:32px;border-radius:7px;border:1px solid var(--line);cursor:pointer;padding:0}
-.sw.on{outline:2px solid var(--wh);outline-offset:1px}
-input[type=color]{width:100%;height:32px;border:1px solid var(--line);border-radius:7px;background:#14171b;padding:2px}
-.lib{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:4px 0}
+.meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+.meter{height:58px;background:rgba(255,255,255,.04);border:1px solid var(--stroke);border-radius:12px;position:relative;overflow:hidden}
+.meter i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(to top,rgba(146,217,255,.25),var(--ice) 70%,#fff);transition:height .06s}
+.meter b{position:absolute;left:8px;top:6px;font:600 10.5px "Geist Mono",monospace;color:var(--cr);z-index:1}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.stat{background:rgba(255,255,255,.04);border:1px solid var(--stroke);border-radius:12px;padding:8px 10px}
+.stat span{display:block;font-size:11.5px;color:var(--mute)}
+.stat b{font:600 17px "Geist Mono",monospace;color:var(--txt)}
+.sw{width:100%;height:36px;border-radius:12px;border:1px solid var(--stroke);cursor:pointer;padding:0}
+.sw.on{outline:2px solid var(--wh);outline-offset:2px}
+input[type=color]{width:100%;height:36px;border:1px solid var(--stroke);border-radius:12px;background:rgba(255,255,255,.05);padding:3px}
+.lib{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:6px 0}
 .lib button{justify-content:flex-start;overflow:hidden;text-overflow:ellipsis}
-.lib button.on{background:rgba(146,217,255,.16);border-color:var(--ice)}
-.chk{display:flex;align-items:center;gap:8px;color:var(--cr);font-size:13px;min-height:32px}
-.chk input{width:18px;height:18px;accent-color:#92d9ff}
-#recprev{width:100%;border-radius:8px;border:1px solid var(--line);margin-top:8px;background:#000;max-height:200px}
+.lib button.on{background:rgba(146,217,255,.14);border-color:var(--ice)}
+.chk{display:flex;align-items:center;gap:10px;color:var(--cr);font-size:13px;min-height:40px}
+.chk input{width:20px;height:20px;accent-color:#92d9ff;flex:none}
+#recprev{width:100%;border-radius:14px;border:1px solid var(--stroke);margin-top:10px;background:#000;max-height:220px}
 #recinfo{font-variant-numeric:tabular-nums}
-#diag{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:calc(56px + env(safe-area-inset-top,0px));z-index:6;max-width:min(440px,calc(100% - 24px));background:rgba(10,12,15,.94);border:1px solid var(--ice);border-radius:10px;padding:12px 14px;display:grid;gap:6px;font-size:13px}
+.recbig{height:52px;font-size:15px;border-radius:14px}
+.recdot{width:9px;height:9px;border-radius:50%;background:#fff;animation:blink 1s infinite;flex:none;margin-top:5px}
+@keyframes blink{50%{opacity:.2}}
+
+/* start screen */
+#start{position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 35%,rgba(8,9,11,.35),rgba(8,9,11,.92) 70%)}
+#start.gone{opacity:0;pointer-events:none;transform:scale(1.02)}
+.start-in{width:min(560px,100%);display:grid;justify-items:center;gap:18px;text-align:center}
+.logowrap{position:relative;width:min(520px,88vw);aspect-ratio:1504/349}
+.logowrap img{width:100%;height:100%;display:block;filter:drop-shadow(0 0 22px rgba(146,217,255,.35))}
+.logowrap::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(146,217,255,.95) 50%,transparent 65%) no-repeat;background-size:250% 100%;-webkit-mask:var(--logo) center/100% 100% no-repeat;mask:var(--logo) center/100% 100% no-repeat;animation:shine 3.2s ease-in-out infinite}
+@keyframes shine{0%{background-position:120% 0}60%,100%{background-position:-60% 0}}
+.start-sub{font:500 13px "Geist Mono",monospace;color:var(--cr);margin:0}
+.start-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.start-btns .btn,.start-btns button{height:50px;padding:0 22px;font-size:15px;border-radius:16px}
+#startlib{display:grid;gap:8px;width:min(420px,100%)}
+#startlib:empty{display:none}
+#startlib button{justify-content:flex-start;height:44px}
+.start-tip{font-size:12.5px;color:var(--mute);margin:0}
+
+#diag{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:calc(64px + env(safe-area-inset-top,0px));z-index:9;max-width:min(440px,calc(100% - 24px));border-radius:16px;padding:14px 16px;display:grid;gap:6px;font-size:13px;border-color:var(--ice)}
 #diag small{color:var(--mute);overflow-wrap:anywhere}
 #diag button{justify-self:start}
-#hint{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:rgba(10,12,15,.8);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:5}
+#hint{position:absolute;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translateX(-50%);border-radius:999px;padding:9px 16px;font-size:13px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:9;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
 #hint.show{opacity:1}
-#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--cr)}
-.recdot{width:9px;height:9px;border-radius:50%;background:var(--wh);animation:blink 1s infinite}
-@keyframes blink{50%{opacity:.2}}
-@media (prefers-reduced-motion:reduce){.recdot{animation:none}}
+#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--cr);z-index:10}
+@media (prefers-reduced-motion:reduce){.recdot,.logowrap::after{animation:none}}
 @media (max-width:760px){
-  #panel{left:8px;right:8px;width:auto;top:auto;bottom:calc(172px + env(safe-area-inset-bottom,0px));max-height:calc(100% - 240px)}
-  #vol{width:70px}
-  #brand span{display:none}
-  .hide-s{display:none}
+  #panel{left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));width:auto;top:auto;max-height:calc(100% - var(--dockh) - 110px)}
+  .tab span,.volwrap,.vdiv.dt{display:none}
+  .tab,.ico{padding:0;min-width:38px;flex:1}
+  .tabs{gap:2px}
+  .tabs .sp{display:none}
+  .hud-scn span{display:none}
+  #dock{padding:10px 10px 8px}
+  .playbtn{width:46px;height:46px}
 }
 </style>
 </head>
@@ -107,97 +179,141 @@ input[type=color]{width:100%;height:32px;border:1px solid var(--line);border-rad
 <div id="app">
   <div id="stage"><canvas id="c"></canvas></div>
   <div id="err"></div>
-  <div id="brand" class="ui"><b>LAY REMIX · CYBER MACHINE V01</b><span id="scnlabel">Scene 01 · Cyber Awakening</span></div>
-  <div id="diag" hidden><b>Problem detected</b><span id="diagmsg"></span><small id="diaginfo"></small><button id="diagclose">Close</button></div>
-  <div id="hint">Event mode. Press H or long-press the screen to show controls.</div>
 
-  <aside id="panel" class="ui" aria-label="Controls">
-    <h3>Music</h3>
-    <div class="grid2">
-      <label class="btn" for="fmusic">Upload music<input id="fmusic" type="file" accept="audio/*,.mp3,.wav"></label>
-      <label class="btn" for="flogo">Upload logo<input id="flogo" type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg,.svg"></label>
+  <header id="hud" class="ui">
+    <div class="hud-l glass"><img id="hudlogo" alt="LAY REMIX"><div class="hud-scn"><b id="scnno">01</b><span id="scnlabel">Cyber Awakening</span></div></div>
+    <div class="hud-r"><span class="pill glass" id="recpill" hidden><span class="recdot" style="margin:0"></span><span id="rectime">REC 0:00</span></span><span class="pill glass"><i id="kickdot"></i><span id="livetxt">IDLE</span></span><span class="pill glass" id="bpmpill">— BPM</span></div>
+  </header>
+  <div id="diag" class="glass" hidden><b>Problem detected</b><span id="diagmsg"></span><small id="diaginfo"></small><button id="diagclose">Close</button></div>
+  <div id="hint" class="glass">Event mode. Press H or long-press the screen to show controls.</div>
+
+  <aside id="panel" class="ui glass closed" aria-label="Controls">
+    <div class="sheet-h"><b id="sheettitle">Music</b><button class="ico" id="sheetclose" aria-label="Close panel"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="sheet-b">
+    <section data-tab="music" data-title="Music">
+      <div class="grid2">
+        <label class="btn primary" for="fmusic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg>Upload music<input id="fmusic" type="file" accept="audio/*,.mp3,.wav"></label>
+        <button id="loop" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>Loop</button>
+      </div>
+      <div id="libwrap" hidden><h3>My tracks · saved on this device</h3><div id="library"></div></div>
+      <div class="status"><span class="dot" id="audiodot"></span><span id="audiostatus">No audio loaded. Motion is idle animation only, not synced to music.</span></div>
+      <div class="meters">
+        <div class="meter"><b>SUB</b><i id="m0"></i></div>
+        <div class="meter"><b>BASS</b><i id="m1"></i></div>
+        <div class="meter"><b>MID</b><i id="m2"></i></div>
+        <div class="meter"><b>HIGH</b><i id="m3"></i></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Kicks</span><b id="kickcount">0</b></div>
+        <div class="stat"><span>Tempo</span><b id="bpm">–</b></div>
+        <div class="stat"><span>Drops</span><b id="dropcount">0</b></div>
+      </div>
+      <div class="row"><label for="sens">Bass sensitivity</label><input id="sens" type="range" min="0.4" max="2" step="0.05" value="1"><output id="o-sens">1.00</output></div>
+    </section>
+
+    <section data-tab="scenes" data-title="Scenes">
+      <div class="grid2" id="scenes"></div>
+      <label class="chk"><input type="checkbox" id="auto" checked> Automatic scene switching on beats and drops</label>
+    </section>
+
+    <section data-tab="logo" data-title="Logo">
+      <div class="status"><span class="dot" id="logodot"></span><span id="logostatus">Building logo…</span></div>
+      <div class="row"><label for="lstyle">Look</label><select id="lstyle">
+        <option value="white">White + ice edge</option>
+        <option value="ice">Ice blue glow</option>
+        <option value="neon">Neon outline</option>
+        <option value="chrome">Mirror chrome</option>
+        <option value="custom">Custom</option>
+      </select></div>
+      <div class="row"><label for="lcol">Logo colour</label><input type="color" id="lcol" value="#f5f5f5"></div>
+      <div class="row"><label for="lglow">Face glow</label><input id="lglow" type="range" min="0" max="3" step="0.05" value="0.75"><output id="o-lglow">0.75</output></div>
+      <div class="row"><label for="ledge">Edge glow</label><input id="ledge" type="range" min="0" max="4" step="0.05" value="1.4"><output id="o-ledge">1.40</output></div>
+      <div class="row"><label for="lback">Dark backdrop</label><input id="lback" type="range" min="0" max="1" step="0.05" value="0.75"><output id="o-lback">0.75</output></div>
+      <div class="row"><label for="lflash">Beat flash</label><input id="lflash" type="range" min="0" max="1.5" step="0.05" value="0.7"><output id="o-lflash">0.70</output></div>
+      <div class="note">The edge colour follows the accent light colour in Look. The backdrop darkens the stage behind the letters so they read from the back of the crowd.</div>
+      <h3>Logo file</h3>
+      <div class="grid2">
+        <label class="btn" for="flogo">Upload logo<input id="flogo" type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg,.svg"></label>
+        <button id="logoreset">Built-in logo</button>
+      </div>
+      <div class="note">PNG with a transparent background, white letters on black, or SVG. It is traced into outlines and extruded in 3D.</div>
+    </section>
+
+    <section data-tab="look" data-title="Look">
+      <div class="row"><label for="inten">Effect intensity</label><input id="inten" type="range" min="0" max="2" step="0.05" value="1"><output id="o-inten">1.00</output></div>
+      <div class="row"><label for="camspd">Camera speed</label><input id="camspd" type="range" min="0.2" max="2" step="0.05" value="1"><output id="o-camspd">1.00</output></div>
+      <div class="row"><label for="dens">Particles</label><input id="dens" type="range" min="0" max="1.5" step="0.05" value="1"><output id="o-dens">1.00</output></div>
+      <div class="row"><label for="glitch">Glitch</label><input id="glitch" type="range" min="0" max="1.5" step="0.05" value="0.5"><output id="o-glitch">0.50</output></div>
+      <div class="row"><label for="bloom">Bloom</label><input id="bloom" type="range" min="0" max="2" step="0.05" value="1"><output id="o-bloom">1.00</output></div>
+      <div class="row"><label for="trails">Motion trails</label><input id="trails" type="range" min="0" max="1.5" step="0.05" value="1"><output id="o-trails">1.00</output></div>
+      <h3>Accent light colour</h3>
+      <div class="grid3" style="grid-template-columns:repeat(5,minmax(0,1fr))" id="swatches"></div>
+      <label class="chk"><input type="checkbox" id="spec" checked> 3D audio spectrum in the stage</label>
+    </section>
+
+    <section data-tab="output" data-title="Output">
+      <div class="row"><label for="quality">Quality</label><select id="quality"><option value="low">Low (phones)</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+      <div class="row"><label for="res">Resolution</label><select id="res">
+        <option value="fit">Fit window</option>
+        <option value="1920x1080">1920 × 1080 · 16:9</option>
+        <option value="3840x2160">3840 × 2160 · 4K</option>
+        <option value="1080x1920">1080 × 1920 · 9:16</option>
+        <option value="1080x1080">1080 × 1080 · 1:1</option>
+        <option value="custom">Custom LED size</option>
+      </select></div>
+      <div class="grid2" id="customwrap" hidden>
+        <input type="number" id="cw" min="64" max="8192" value="2560" aria-label="Custom width">
+        <input type="number" id="ch" min="64" max="8192" value="720" aria-label="Custom height">
+      </div>
+      <div class="row"><label for="fps">Frame rate</label><select id="fps"><option value="60">60 FPS</option><option value="30">30 FPS</option></select></div>
+      <label class="chk"><input type="checkbox" id="safe"> Safe mode: no glow, trails or glitch, for devices that show a black screen</label>
+      <div class="note mono" id="perf">–</div>
+    </section>
+
+    <section data-tab="record" data-title="Record">
+      <div class="grid2">
+        <button id="recbtn" class="primary recbig"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>Record</button>
+        <button id="recstop" class="recbig" disabled>Stop</button>
+      </div>
+      <div class="status"><span id="recstate" class="dot"></span><span id="recinfo">Records the visuals at the output resolution, with the music when a track is playing.</span></div>
+      <video id="recprev" controls playsinline hidden></video>
+      <a id="recdl" class="btn" style="width:100%;margin-top:10px" hidden>Download video</a>
+    </section>
     </div>
-    <div id="libwrap" hidden><div class="note" style="margin-top:10px">My tracks, saved on this device</div><div id="library"></div></div>
-    <div class="status"><span class="dot" id="audiodot"></span><span id="audiostatus">No audio loaded. Motion is idle animation only, not synced to music.</span></div>
-    <div class="meters">
-      <div class="meter"><b>SUB</b><i id="m0"></i></div>
-      <div class="meter"><b>BASS</b><i id="m1"></i></div>
-      <div class="meter"><b>MID</b><i id="m2"></i></div>
-      <div class="meter"><b>HIGH</b><i id="m3"></i></div>
-    </div>
-    <div class="note"><span id="kickdot"></span>&nbsp; Kicks <span id="kickcount">0</span> · Tempo <span id="bpm">–</span> · Drops <span id="dropcount">0</span></div>
-    <div class="row"><label for="sens">Bass sensitivity</label><input id="sens" type="range" min="0.4" max="2" step="0.05" value="1"><output id="o-sens">1.00</output></div>
-
-    <h3>Scenes</h3>
-    <div class="grid2" id="scenes"></div>
-    <label class="chk"><input type="checkbox" id="auto" checked> Automatic scene switching (beats, drops)</label>
-
-    <h3>Look</h3>
-    <div class="row"><label for="inten">Effect intensity</label><input id="inten" type="range" min="0" max="2" step="0.05" value="1"><output id="o-inten">1.00</output></div>
-    <div class="row"><label for="camspd">Camera speed</label><input id="camspd" type="range" min="0.2" max="2" step="0.05" value="1"><output id="o-camspd">1.00</output></div>
-    <div class="row"><label for="dens">Particle density</label><input id="dens" type="range" min="0" max="1.5" step="0.05" value="1"><output id="o-dens">1.00</output></div>
-    <div class="row"><label for="glitch">Glitch</label><input id="glitch" type="range" min="0" max="1.5" step="0.05" value="0.5"><output id="o-glitch">0.50</output></div>
-    <div class="row"><label for="bloom">Bloom</label><input id="bloom" type="range" min="0" max="2" step="0.05" value="1"><output id="o-bloom">1.00</output></div>
-    <div class="row"><label for="trails">Motion trails</label><input id="trails" type="range" min="0" max="1.5" step="0.05" value="1"><output id="o-trails">1.00</output></div>
-    <div class="note">Accent light colour</div>
-    <div class="grid3" style="grid-template-columns:repeat(5,minmax(0,1fr))" id="swatches"></div>
-    <label class="chk"><input type="checkbox" id="spec" checked> 3D audio spectrum in the stage</label>
-
-    <h3>Logo</h3>
-    <div class="status"><span class="dot" id="logodot"></span><span id="logostatus">Building placeholder logo…</span></div>
-    <div class="note">Use the original PNG with a transparent background (white letters), a white-on-black image, or an SVG. The silhouette is traced into vector paths and extruded into chrome 3D geometry.</div>
-    <button id="logoreset" style="width:100%">Use built-in LAY REMIX logo</button>
-    <h3>Logo style</h3>
-    <div class="row"><label for="lstyle">Look</label><select id="lstyle">
-      <option value="white">Bright white + ice edge</option>
-      <option value="ice">Ice blue glow</option>
-      <option value="neon">Neon outline</option>
-      <option value="chrome">Mirror chrome</option>
-      <option value="custom">Custom</option>
-    </select><span></span></div>
-    <div class="row"><label for="lcol">Logo colour</label><input type="color" id="lcol" value="#f5f5f5"><span></span></div>
-    <div class="row"><label for="lglow">Face glow</label><input id="lglow" type="range" min="0" max="3" step="0.05" value="0.75"><output id="o-lglow">0.75</output></div>
-    <div class="row"><label for="ledge">Edge glow</label><input id="ledge" type="range" min="0" max="4" step="0.05" value="1.4"><output id="o-ledge">1.40</output></div>
-    <div class="row"><label for="lback">Dark backdrop</label><input id="lback" type="range" min="0" max="1" step="0.05" value="0.75"><output id="o-lback">0.75</output></div>
-    <div class="row"><label for="lflash">Beat flash</label><input id="lflash" type="range" min="0" max="1.5" step="0.05" value="0.7"><output id="o-lflash">0.70</output></div>
-    <div class="note">The edge colour follows the accent light colour above. The backdrop darkens the stage behind the letters so they read from the back of the crowd.</div>
-
-    <h3>Output</h3>
-    <div class="row"><label for="quality">Quality</label><select id="quality"><option value="low">Low (mobile)</option><option value="medium">Medium</option><option value="high">High</option></select><span></span></div>
-    <div class="row"><label for="res">Resolution</label><select id="res">
-      <option value="fit">Fit window</option>
-      <option value="1920x1080">1920 × 1080 · 16:9</option>
-      <option value="3840x2160">3840 × 2160 · 4K</option>
-      <option value="1080x1920">1080 × 1920 · 9:16</option>
-      <option value="1080x1080">1080 × 1080 · 1:1</option>
-      <option value="custom">Custom LED size</option>
-    </select><span></span></div>
-    <div class="grid2" id="customwrap" hidden>
-      <input type="number" id="cw" min="64" max="8192" value="2560" aria-label="Custom width">
-      <input type="number" id="ch" min="64" max="8192" value="720" aria-label="Custom height">
-    </div>
-    <div class="row"><label for="fps">Frame rate</label><select id="fps"><option value="60">60 FPS</option><option value="30">30 FPS</option></select><span></span></div>
-    <label class="chk"><input type="checkbox" id="safe"> Safe mode (no glow, trails or glitch; for devices that show a black screen)</label>
-    <div class="note" id="perf">–</div>
-
-    <h3>Record</h3>
-    <div class="grid2">
-      <button id="recbtn">Start recording</button>
-      <button id="recstop" disabled>Stop</button>
-    </div>
-    <div class="status"><span id="recstate" class="dot"></span><span id="recinfo">Records the canvas at the output resolution, with the music track when one is playing.</span></div>
-    <video id="recprev" controls playsinline hidden></video>
-    <a id="recdl" class="btn" style="width:100%;margin-top:8px" hidden>Download video</a>
   </aside>
 
-  <div id="bar" class="ui">
-    <button id="play" class="primary" aria-label="Play">Play</button>
-    <div id="seekwrap"><span id="tcur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Timeline"><span id="tdur">0:00</span></div>
-    <span class="hide-s" style="color:var(--cr);font-size:13px">Vol</span><input id="vol" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="Volume">
-    <button id="loop" aria-pressed="false">Loop</button>
-    <button id="event">Event mode</button>
-    <button id="fs">Fullscreen</button>
-    <button id="ptoggle">Controls</button>
+  <nav id="dock" class="ui glass" aria-label="Player">
+    <div class="transport">
+      <button id="play" class="playbtn" aria-label="Play"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+      <div id="wave"><canvas id="wavec"></canvas><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Timeline"></div>
+      <span class="time mono"><span id="tcur">0:00</span> / <span id="tdur">0:00</span></span>
+    </div>
+    <div class="tabs">
+      <button class="tab" data-tab="music"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Music</span></button>
+      <button class="tab" data-tab="scenes"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg><span>Scenes</span></button>
+      <button class="tab" data-tab="logo"><svg class="i" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg><span>Logo</span></button>
+      <button class="tab" data-tab="look"><svg class="i" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>Look</span></button>
+      <button class="tab" data-tab="output"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Output</span></button>
+      <button class="tab" data-tab="record" id="rectab"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg><span>Record</span></button>
+      <span class="sp"></span>
+      <span class="vdiv dt"></span>
+      <div class="volwrap"><svg class="i" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><input id="vol" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="Volume"></div>
+      <button class="ico" id="event" aria-label="Event mode: hide controls" title="Event mode (H)"><svg class="i" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-3 4.2M6.1 6.1C3.9 7.6 2.5 9.7 2 12c1 2.5 5 7 10 7a9.7 9.7 0 0 0 4.5-1.1"/></svg></button>
+      <button class="ico" id="fs" aria-label="Fullscreen" title="Fullscreen (F)"><svg class="i" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+    </div>
+  </nav>
+
+  <div id="start" class="ui">
+    <div class="start-in">
+      <div class="logowrap" id="logowrap"><img id="startlogo" alt="LAY REMIX"></div>
+      <p class="start-sub">CYBER MACHINE · V01 · AUDIO-REACTIVE 3D</p>
+      <div class="start-btns">
+        <label class="btn primary" for="fmusic"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Choose music</label>
+        <button id="startgo">Start visuals</button>
+      </div>
+      <div id="startlib"></div>
+      <p class="start-tip">Tip: add it to your home screen for full screen at the event.</p>
+    </div>
   </div>
   <audio id="audio" crossorigin="anonymous" preload="auto"></audio>
 </div>
@@ -709,9 +825,9 @@ const backdropMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false
 });
 const logoBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(19, 8.5), backdropMat); logoBackdrop.position.z = -1.4; logoGroup.add(logoBackdrop);
-const LS = { style: 'white', col: '#f5f5f5', glow: 0.75, edge: 1.4, back: 0.75, flash: 0.7 };
+const LS = { style: 'white', col: '#f5f5f5', glow: 0.5, edge: 1.2, back: 0.75, flash: 0.7 };
 const LPRESET = {
-  white:  { col: '#f5f5f5', glow: 0.75, edge: 1.4, back: 0.75, flash: 0.7, metal: 0.25, rough: 0.32 },
+  white:  { col: '#f5f5f5', glow: 0.5, edge: 1.2, back: 0.75, flash: 0.7, metal: 0.25, rough: 0.32 },
   ice:    { col: '#92d9ff', glow: 1.5, edge: 2.2, back: 0.75, flash: 0.8, metal: 0.4, rough: 0.25 },
   neon:   { col: '#0d0f12', glow: 0, edge: 3.6, back: 0.65, flash: 0.9, metal: 1, rough: 0.12 },
   chrome: { col: '#e4eaf0', glow: 0.05, edge: 0.5, back: 0.55, flash: 0.5, metal: 1, rough: 0.08 }
@@ -1237,7 +1353,7 @@ function setScene(i) {
   S.scene = i; S.sceneTime = 0; S.camTime = 0; S.kicksInScene = 0; S.burst = 1; S.shot = 0;
   spawnWave(new THREE.Vector3(P.fx, P.fy, P.fz), 'face', 0.8);
   document.querySelectorAll('.scn').forEach((b, k) => b.classList.toggle('on', k === i));
-  $('scnlabel').textContent = `Scene 0${i + 1} · ${SCN[i].name}`;
+  $('scnno').textContent = '0' + (i + 1); $('scnlabel').textContent = SCN[i].name;
 }
 function director(dt) {
   S.sceneTime += dt;
@@ -1276,6 +1392,8 @@ function cameraTargets(dt) {
     [p, q] = shots6[S.shot]; k = 3.2;
   }
   camPos.set(...p); camTgt.set(...q);
+  // tall (portrait) screens: pull the camera back so the logo and wings fit the width
+  if (camera.aspect < 1 && i !== 4) { const f = clamp(1.2 / camera.aspect, 1, 2.8); camPos.sub(camTgt).multiplyScalar(f).add(camTgt); }
   return k;
 }
 
@@ -1330,7 +1448,7 @@ function update(dt) {
   LOGO_U.uSweep.value = lerp(-7, 7, clamp(sweepT / 2.2, 0, 1)); LOGO_U.uSweepAmt.value = sweepT >= 0 && sweepT < 2.2 ? 1 : 0;
   LOGO_U.uLiquid.value = P.liquid * (0.55 + A.bass * 0.7) + A.kick * 0.12 * S.intensity + (logoAssemble < 1.2 ? (1.2 - logoAssemble) * 0.5 : 0);
   LOGO_U.uGlowBase.value = (0.035 + P.tunnel * 0.3) * P.light;
-  const lf = 1 + A.kick * LS.flash * 1.2 * S.intensity + LOGO_U.uSweepAmt.value * 0.2;
+  const lf = 1 + A.kick * LS.flash * 0.6 * S.intensity + LOGO_U.uSweepAmt.value * 0.15;
   LOGO_U.uFaceGlow.value = LS.glow * lf * (0.35 + 0.65 * P.light); LOGO_U.uEdge.value = LS.edge * 0.35 * lf * P.light; LOGO_U.uRim.value = 1.2; LOGO_U.uTime.value = t; LOGO_U.uLX.value = P.lx; LOGO_U.uLS.value = Math.max(lsc, 0.01); LOGO_U.uAccent.value.copy(S.accent);
   sweepLight.position.set(P.lx + LOGO_U.uSweep.value * lsc, P.ly + 1.5, P.lz + 3.5); sweepLight.intensity = LOGO_U.uSweepAmt.value * 60 * P.logo;
 
@@ -1459,8 +1577,8 @@ function update(dt) {
   finalPass.uniforms.uTime.value = t;
   finalPass.uniforms.uGlitch.value = S.glitch * (0.02 + A.kick * (S.scene === 5 ? 0.45 : 0.15) + S.burst * 0.5 + S.flash * 0.5);
   finalPass.uniforms.uRGB.value = 0.6 + S.glitch;
-  bloomPass.strength = S.bloom * (0.42 + A.high * 0.2 + A.kick * 0.18 * S.intensity + S.flash * 0.35);
-  afterPass.uniforms.damp.value = clamp(P.trails * S.trails * (0.5 + A.mid * 0.15), 0, 0.6);
+  bloomPass.strength = S.bloom * (0.42 + A.high * 0.2 + A.kick * 0.18 * S.intensity + S.flash * 0.35) * (camera.aspect < 1 ? 0.6 : 1) * (S.quality === 'low' ? 0.8 : 1);
+  afterPass.uniforms.damp.value = clamp(P.trails * S.trails * (0.5 + A.mid * 0.15) * (S.quality === 'low' ? 0.5 : 1), 0, 0.6);
 }
 
 // ---------------------------------------------------------------- loop
@@ -1535,16 +1653,20 @@ function uiFrame() {
   if (!seeking && el.duration) { $('seek').value = Math.round(el.currentTime / el.duration * 1000); paintRange($('seek')); }
   $('tcur').textContent = fmt(el.currentTime); $('tdur').textContent = fmt(el.duration);
   [AU.sub, AU.bass, AU.mid, AU.high].forEach((v, i) => { $('m' + i).style.height = (v * 100).toFixed(0) + '%'; });
-  $('kickdot').style.background = AU.kick > 0.3 ? 'var(--ice)' : '#2a2f36';
-  $('kickcount').textContent = AU.kicks; $('bpm').textContent = AU.bpm ? '≈ ' + AU.bpm.toFixed(0) + ' BPM' : '–'; $('dropcount').textContent = AU.drops;
-  $('play').textContent = AU.playing ? 'Pause' : 'Play';
+  const kd = $('kickdot'); kd.classList.toggle('live', AU.playing); kd.style.transform = `scale(${1 + AU.kick * 0.9})`;
+  $('livetxt').textContent = AU.playing ? 'LIVE' : (AU.name ? 'PAUSED' : 'IDLE');
+  $('bpmpill').textContent = (AU.bpm ? AU.bpm.toFixed(0) : '—') + ' BPM';
+  if (AU.playing !== uiPlaying) { uiPlaying = AU.playing; $('play').innerHTML = uiPlaying ? ICON_PAUSE : ICON_PLAY; $('play').classList.toggle('on', uiPlaying); $('play').setAttribute('aria-label', uiPlaying ? 'Pause' : 'Play'); }
+  drawWave();
+  $('kickcount').textContent = AU.kicks; $('bpm').textContent = AU.bpm ? AU.bpm.toFixed(0) : '–'; $('dropcount').textContent = AU.drops;
   $('audiodot').className = 'dot' + (AU.playing ? ' live' : '');
   if (AU.name) $('audiostatus').textContent = AU.playing ? `Synced to “${AU.name}”: FFT bands, kick onsets and drops drive the visuals.` : `Loaded “${AU.name}”. Paused, so the visuals are idling.`;
-  if (rec) $('recinfo').textContent = `Recording ${fmt((performance.now() - recStart) / 1000)} · ${curW} × ${curH} · ${recFormat}`;
+  $('recpill').hidden = !rec; $('rectab').classList.toggle('rec-on', !!rec);
+  if (rec) { const el = fmt((performance.now() - recStart) / 1000); $('rectime').textContent = 'REC ' + el; $('recinfo').textContent = `Recording ${el} · ${curW} × ${curH} · ${recFormat}`; }
 }
 function paintRange(r) { const p = (r.value - r.min) / (r.max - r.min) * 100; r.style.setProperty('--p', p + '%'); }
 document.querySelectorAll('input[type=range]').forEach(paintRange);
-$('scenes').innerHTML = SCN.map((s, i) => `<button class="scn${i === 0 ? ' on' : ''}" data-i="${i}">0${i + 1} ${s.name}<small>${s.sub}</small></button>`).join('');
+$('scenes').innerHTML = SCN.map((s, i) => `<button class="scn${i === 0 ? ' on' : ''}" data-i="${i}"><span class="n">0${i + 1}</span>${s.name}<small>${s.sub}</small></button>`).join('');
 $('scenes').addEventListener('click', (e) => { const b = e.target.closest('.scn'); if (b) { setScene(+b.dataset.i); S.hold = 6; } });
 $('auto').onchange = (e) => { S.auto = e.target.checked; };
 const bindRange = (id, key, f = (v) => v) => { const r = $(id); const o = $('o-' + id); const set = () => { S[key] = f(+r.value); if (o) o.textContent = (+r.value).toFixed(2); paintRange(r); }; r.addEventListener('input', set); set(); };
@@ -1562,6 +1684,42 @@ const setCustom = () => { S.customW = clamp(+$('cw').value || 1920, 64, MAXDIM);
 $('cw').onchange = setCustom; $('ch').onchange = setCustom;
 $('fps').onchange = (e) => { S.fps = +e.target.value; };
 
+// ---------------------------------------------------------------- waveform timeline
+const ICON_PLAY = '<svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+const ICON_PAUSE = '<svg class="i" viewBox="0 0 24 24"><path d="M7 4.5h3.5v15H7zM13.5 4.5H17v15h-3.5z"/></svg>';
+let uiPlaying = null, wavePeaks = null, waveJob = 0;
+const wavec = $('wavec'), wctx = wavec.getContext('2d');
+async function buildWave(blob) {
+  const job = ++waveJob; wavePeaks = null;
+  try {
+    await AU.ensure();
+    const buf = await AU.ctx.decodeAudioData(await blob.arrayBuffer());
+    if (job !== waveJob) return;
+    const d = buf.getChannelData(0), N = 180, step = Math.floor(d.length / N), peaks = new Float32Array(N);
+    let mx = 1e-6;
+    for (let i = 0; i < N; i++) { let m = 0; for (let j = i * step, e = j + step; j < e; j += 16) { const v = Math.abs(d[j]); if (v > m) m = v; } peaks[i] = m; mx = Math.max(mx, m); }
+    for (let i = 0; i < N; i++) peaks[i] /= mx;
+    wavePeaks = peaks;
+  } catch (e) { wavePeaks = null; }
+}
+function drawWave() {
+  const w = wavec.clientWidth, h = wavec.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  if (!w) return;
+  if (wavec.width !== Math.round(w * dpr)) { wavec.width = Math.round(w * dpr); wavec.height = Math.round(h * dpr); }
+  wctx.setTransform(dpr, 0, 0, dpr, 0, 0); wctx.clearRect(0, 0, w, h);
+  const el = AU.el, prog = el.duration ? el.currentTime / el.duration : 0;
+  const bars = Math.max(24, Math.floor(w / 4)), bw = w / bars;
+  const ice = getComputedStyle(document.documentElement).getPropertyValue('--ice').trim() || '#92d9ff';
+  for (let i = 0; i < bars; i++) {
+    let v;
+    if (wavePeaks) v = wavePeaks[Math.floor(i / bars * wavePeaks.length)];
+    else v = AU.playing ? specVals[Math.floor(i / bars * SPEC_N)] * 0.9 + 0.05 : 0.06;
+    const bh = Math.max(2, v * (h - 12)), x = i * bw + 1, played = i / bars < prog;
+    wctx.fillStyle = played ? ice : 'rgba(255,255,255,0.22)';
+    wctx.fillRect(x, (h - bh) / 2, Math.max(1, bw - 2), bh);
+  }
+  if (el.duration) { wctx.fillStyle = '#fff'; wctx.fillRect(prog * w - 1, 4, 2, h - 8); }
+}
 // Must be called straight from a tap/click: iPhones only allow sound to start inside the gesture itself,
 // so play() and the AudioContext start happen before anything is awaited.
 function playTrack(blob, name, libId = null) {
@@ -1572,7 +1730,7 @@ function playTrack(blob, name, libId = null) {
   AU.reset();
   Promise.resolve(pr).catch(() => { $('audiostatus').textContent = 'Loaded. Press Play to start.'; });
   ready.then(() => AU.reset());
-  renderLibrary();
+  renderLibrary(); hideStart(); buildWave(blob);
 }
 $('fmusic').onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
@@ -1609,6 +1767,8 @@ async function renderLibrary() {
   try { list = await LIB.list(); } catch (e) { $('libwrap').hidden = true; return; }
   $('libwrap').hidden = !list.length;
   const box = $('library'); box.textContent = '';
+  const sbox = $('startlib'); sbox.textContent = '';
+  list.slice().sort((a, b) => b.added - a.added).slice(0, 4).forEach((t) => { const sb = document.createElement('button'); sb.textContent = '▶  ' + t.name; sb.title = t.name; sb.onclick = () => playTrack(t.blob, t.name, t.id); sbox.append(sb); });
   for (const t of list.sort((a, b) => b.added - a.added)) {
     const row = document.createElement('div'); row.className = 'lib';
     const b = document.createElement('button'); b.textContent = '▶ ' + t.name; b.title = t.name; if (AU.libId === t.id) b.classList.add('on');
@@ -1637,8 +1797,24 @@ for (const k of ['glow', 'edge', 'back', 'flash']) $('l' + k).addEventListener('
 syncLogoUI(); applyLogoLook();
 $('flogo').onchange = (e) => { const f = e.target.files[0]; if (f) loadLogoFile(f); e.target.value = ''; };
 $('logoreset').onclick = () => { try { localStorage.removeItem('layremix.logo'); } catch (e) { } placeholderLogo(); };
-$('ptoggle').onclick = () => $('panel').classList.toggle('closed');
-if (isMobile || innerWidth < 760) $('panel').classList.add('closed');
+// ---------------------------------------------------------------- sheet, dock, start screen
+let sheetTab = null;
+function openSheet(tab) {
+  if (sheetTab === tab && !$('panel').classList.contains('closed')) { closeSheet(); return; }
+  sheetTab = tab;
+  document.querySelectorAll('.sheet-b section').forEach((sec) => { const on = sec.dataset.tab === tab; sec.classList.toggle('on', on); if (on) $('sheettitle').textContent = sec.dataset.title; });
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  $('panel').classList.remove('closed'); $('panel').querySelector('.sheet-b').scrollTop = 0;
+  document.querySelectorAll('#panel input[type=range]').forEach(paintRange);
+}
+function closeSheet() { $('panel').classList.add('closed'); document.querySelectorAll('.tab').forEach((b) => b.classList.remove('on')); }
+document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.tab)));
+$('sheetclose').onclick = closeSheet;
+new ResizeObserver(() => document.documentElement.style.setProperty('--dockh', $('dock').offsetHeight + 'px')).observe($('dock'));
+$('hudlogo').src = OFFICIAL_LOGO; $('startlogo').src = OFFICIAL_LOGO; $('logowrap').style.setProperty('--logo', `url(${OFFICIAL_LOGO})`);
+function hideStart() { $('start').classList.add('gone'); setTimeout(() => { $('start').hidden = true; }, 400); try { sessionStorage.setItem('layremix.started', '1'); } catch (e) { } }
+$('startgo').onclick = hideStart;
+try { if (sessionStorage.getItem('layremix.started')) $('start').hidden = true; } catch (e) { }
 const toggleFS = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await $('app').requestFullscreen(); } catch (e) { flashHint('Fullscreen is blocked here. Open the standalone HTML file in a browser tab to use it.'); } };
 $('fs').onclick = toggleFS;
 let hintTimer;
