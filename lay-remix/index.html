@@ -133,6 +133,20 @@ input[type=color]{width:100%;height:36px;border:1px solid var(--stroke);border-r
 .lib button.on{background:rgba(146,217,255,.14);border-color:var(--ice)}
 .chk{display:flex;align-items:center;gap:10px;color:var(--cr);font-size:13px;min-height:40px}
 .chk input{width:20px;height:20px;accent-color:#92d9ff;flex:none}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--stroke);margin:6px 0}
+.seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg button{border:0;background:transparent;height:36px;border-radius:10px;color:var(--mute)}
+.seg button.on{background:var(--ice);color:#08090b;font-weight:600}
+.meter.fader{cursor:ns-resize;touch-action:none;border-color:rgba(146,217,255,.4)}
+.meter.fader i{border-top:2px solid #fff;transition:none}
+.kickpad{width:100%;height:72px;border-radius:18px;font:600 17px Geist,sans-serif;background:rgba(146,217,255,.1);border:1px solid rgba(146,217,255,.45);margin:8px 0 2px;touch-action:manipulation}
+.kickpad:active,.kickpad.hit{background:var(--ice);color:#08090b;box-shadow:0 0 36px rgba(146,217,255,.6)}
+.model{border:1px solid var(--stroke);border-radius:14px;padding:10px 12px;margin:8px 0;background:rgba(255,255,255,.03)}
+.model-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.model-h b{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model-h button{height:32px;padding:0 10px}
+.toggles{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.toggles button{height:32px;padding:0 10px;font-size:12px}
 #recprev{width:100%;border-radius:14px;border:1px solid var(--stroke);margin-top:10px;background:#000;max-height:220px}
 #recinfo{font-variant-numeric:tabular-nums}
 .recbig{height:52px;font-size:15px;border-radius:14px}
@@ -182,7 +196,7 @@ input[type=color]{width:100%;height:36px;border:1px solid var(--stroke);border-r
 
   <header id="hud" class="ui">
     <div class="hud-l glass"><img id="hudlogo" alt="LAY REMIX"><div class="hud-scn"><b id="scnno">01</b><span id="scnlabel">Cyber Awakening</span></div></div>
-    <div class="hud-r"><span class="pill glass" id="recpill" hidden><span class="recdot" style="margin:0"></span><span id="rectime">REC 0:00</span></span><span class="pill glass"><i id="kickdot"></i><span id="livetxt">IDLE</span></span><span class="pill glass" id="bpmpill">— BPM</span></div>
+    <div class="hud-r"><button class="pill glass" id="viewpill" hidden style="pointer-events:auto;border:1px solid var(--stroke)">↺ Reset view</button><span class="pill glass" id="recpill" hidden><span class="recdot" style="margin:0"></span><span id="rectime">REC 0:00</span></span><span class="pill glass"><i id="kickdot"></i><span id="livetxt">IDLE</span></span><span class="pill glass" id="bpmpill">— BPM</span></div>
   </header>
   <div id="diag" class="glass" hidden><b>Problem detected</b><span id="diagmsg"></span><small id="diaginfo"></small><button id="diagclose">Close</button></div>
   <div id="hint" class="glass">Event mode. Press H or long-press the screen to show controls.</div>
@@ -197,11 +211,26 @@ input[type=color]{width:100%;height:36px;border:1px solid var(--stroke);border-r
       </div>
       <div id="libwrap" hidden><h3>My tracks · saved on this device</h3><div id="library"></div></div>
       <div class="status"><span class="dot" id="audiodot"></span><span id="audiostatus">No audio loaded. Motion is idle animation only, not synced to music.</span></div>
-      <div class="meters">
+      <div class="seg" role="group" aria-label="Band control">
+        <button id="modeauto" class="on" aria-pressed="true">Auto · follow music</button>
+        <button id="modeman" aria-pressed="false">Manual · I control</button>
+      </div>
+      <div class="meters" id="meters">
         <div class="meter"><b>SUB</b><i id="m0"></i></div>
         <div class="meter"><b>BASS</b><i id="m1"></i></div>
         <div class="meter"><b>MID</b><i id="m2"></i></div>
         <div class="meter"><b>HIGH</b><i id="m3"></i></div>
+      </div>
+      <div id="manwrap" hidden>
+        <button id="kickpad" class="kickpad">Tap kick</button>
+        <div class="note">Drag each bar up or down to set Sub, Bass, Mid and High yourself. Tap the pad (or press K) to fire a beat hit. The music no longer moves these.</div>
+      </div>
+      <div id="gainwrap">
+        <h3>Band amount · how strongly each band moves the visuals</h3>
+        <div class="row"><label for="gsub">Sub</label><input id="gsub" type="range" min="0" max="2" step="0.05" value="1"><output id="o-gsub">1.00</output></div>
+        <div class="row"><label for="gbass">Bass</label><input id="gbass" type="range" min="0" max="2" step="0.05" value="1"><output id="o-gbass">1.00</output></div>
+        <div class="row"><label for="gmid">Mid</label><input id="gmid" type="range" min="0" max="2" step="0.05" value="1"><output id="o-gmid">1.00</output></div>
+        <div class="row"><label for="ghigh">High</label><input id="ghigh" type="range" min="0" max="2" step="0.05" value="1"><output id="o-ghigh">1.00</output></div>
       </div>
       <div class="stats">
         <div class="stat"><span>Kicks</span><b id="kickcount">0</b></div>
@@ -229,6 +258,8 @@ input[type=color]{width:100%;height:36px;border:1px solid var(--stroke);border-r
       <div class="row"><label for="lglow">Face glow</label><input id="lglow" type="range" min="0" max="3" step="0.05" value="0.75"><output id="o-lglow">0.75</output></div>
       <div class="row"><label for="ledge">Edge glow</label><input id="ledge" type="range" min="0" max="4" step="0.05" value="1.4"><output id="o-ledge">1.40</output></div>
       <div class="row"><label for="lback">Dark backdrop</label><input id="lback" type="range" min="0" max="1" step="0.05" value="0.75"><output id="o-lback">0.75</output></div>
+      <div class="row"><label for="lsize">Logo size</label><input id="lsize" type="range" min="0.4" max="2.2" step="0.05" value="1"><output id="o-lsize">1.00</output></div>
+      <div class="row"><label for="llift">Logo height</label><input id="llift" type="range" min="-3" max="4" step="0.1" value="0"><output id="o-llift">0.00</output></div>
       <div class="row"><label for="lflash">Beat flash</label><input id="lflash" type="range" min="0" max="1.5" step="0.05" value="0.7"><output id="o-lflash">0.70</output></div>
       <div class="note">The edge colour follows the accent light colour in Look. The backdrop darkens the stage behind the letters so they read from the back of the crowd.</div>
       <h3>Logo file</h3>
@@ -270,6 +301,30 @@ input[type=color]{width:100%;height:36px;border:1px solid var(--stroke);border-r
       <div class="note mono" id="perf">–</div>
     </section>
 
+    <section data-tab="stage" data-title="Stage">
+      <h3>Environment</h3>
+      <div class="seg seg3" role="group" aria-label="Environment">
+        <button data-env="industrial">Industrial</button>
+        <button data-env="club">Club</button>
+        <button data-env="clean">Clean</button>
+      </div>
+      <div class="note">Club adds an LED wall, DJ booth, crowd, lasers and fast moving lights. Clean keeps only the stage, so your own background shows.</div>
+      <h3>Background</h3>
+      <div class="grid2">
+        <label class="btn" for="fbg">Upload background<input id="fbg" type="file" accept="image/*,video/*"></label>
+        <button id="bgclear">Remove</button>
+      </div>
+      <div class="status"><span class="dot" id="bgdot"></span><span id="bgstatus">Photo, video loop, or a 360° panorama (2:1 image) that surrounds the stage.</span></div>
+      <div class="row"><label for="bgdim">Brightness</label><input id="bgdim" type="range" min="0.1" max="1.5" step="0.05" value="0.8"><output id="o-bgdim">0.80</output></div>
+      <h3>3D elements</h3>
+      <label class="btn" for="fmodel" style="width:100%">Upload 3D model (.glb)<input id="fmodel" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json"></label>
+      <div id="modellist"></div>
+      <div class="note">Use a single .glb file (export from Blender, Sketchfab, Spline). Models with Draco compression are not supported. Animations inside the file play with the music.</div>
+      <h3>Camera</h3>
+      <div class="note">Drag the screen with one finger or the mouse to turn the camera all the way around (360°). Pinch or scroll to zoom. Double-tap the screen to reset.</div>
+      <button id="camreset" style="width:100%">Reset view</button>
+    </section>
+
     <section data-tab="record" data-title="Record">
       <div class="grid2">
         <button id="recbtn" class="primary recbig"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>Record</button>
@@ -294,6 +349,7 @@ input[type=color]{width:100%;height:36px;border:1px solid var(--stroke);border-r
       <button class="tab" data-tab="logo"><svg class="i" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg><span>Logo</span></button>
       <button class="tab" data-tab="look"><svg class="i" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>Look</span></button>
       <button class="tab" data-tab="output"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Output</span></button>
+      <button class="tab" data-tab="stage"><svg class="i" viewBox="0 0 24 24"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg><span>Stage</span></button>
       <button class="tab" data-tab="record" id="rectab"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg><span>Record</span></button>
       <span class="sp"></span>
       <span class="vdiv dt"></span>
@@ -331,6 +387,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const $ = (id) => document.getElementById(id);
 const lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp;
@@ -549,6 +606,79 @@ const beams = [];
 [-10, -5.5, -1.8, 1.8, 5.5, 10].forEach((x, i) => {
   const m = new THREE.Mesh(beamGeo, beamMat.clone()); m.position.set(x, 27, -4 - Math.abs(x) * 0.2); scene.add(m); beams.push({ m, ph: i * 1.3 });
 });
+
+// ---------------------------------------------------------------- club environment (LED wall, booth, crowd, lasers)
+const ENV = { mode: 'industrial' };
+const clubGroup = new THREE.Group(); clubGroup.visible = false; scene.add(clubGroup);
+const specTexData = new Uint8Array(128 * 4);
+const specTex = new THREE.DataTexture(specTexData, 128, 1); specTex.needsUpdate = true;
+const ledMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uSpec: { value: specTex }, uKick: { value: 0 }, uCol: { value: new THREE.Color(PAL.ice) }, uI: { value: 1 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform float uTime,uKick,uI; uniform sampler2D uSpec; uniform vec3 uCol; varying vec2 vUv;
+    void main(){
+      vec2 g = vec2(128.0, 54.0); vec2 c = floor(vUv*g); vec2 f = fract(vUv*g);
+      float dotm = smoothstep(0.5, 0.28, length(f - 0.5));
+      float x = abs(c.x / g.x - 0.5) * 2.0; float h = c.y / g.y;
+      float sv = texture2D(uSpec, vec2(x * 0.98 + 0.01, 0.5)).r;
+      float bar = step(h, sv * 0.92 + 0.015);
+      float scan = smoothstep(0.92, 1.0, sin(h * 18.0 - uTime * 3.0 + x * 4.0));
+      float edge = step(0.985, abs(vUv.x - 0.5) * 2.0) + step(0.97, vUv.y);
+      vec3 col = mix(uCol, vec3(1.0), h * 0.7) * (bar * (0.55 + uKick * 0.7) + scan * 0.12 + edge * 0.25);
+      gl_FragColor = vec4(col * dotm * uI * 1.3, 1.0);
+    }`
+});
+const ledWall = new THREE.Mesh(new THREE.PlaneGeometry(64, 27), ledMat); ledWall.position.set(0, 13.5, -22); clubGroup.add(ledWall);
+const ledFrame = new THREE.Mesh(new THREE.BoxGeometry(65, 28, 0.6), MAT.chrome); ledFrame.position.set(0, 13.5, -22.4); clubGroup.add(ledFrame);
+// DJ booth
+const booth = new THREE.Group(); booth.position.set(0, 0, 5.4); clubGroup.add(booth);
+{
+  const body = new THREE.Mesh(new RoundedBoxGeometry(7.2, 1.25, 1.6, 3, 0.08), MAT.chrome); body.position.y = 0.62; body.castShadow = body.receiveShadow = true; booth.add(body);
+  const top = new THREE.Mesh(new RoundedBoxGeometry(7.5, 0.1, 1.8, 2, 0.04), MAT.silver); top.position.y = 1.28; booth.add(top);
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.08, 0.05), MAT.glow); strip.position.set(0, 0.95, 0.81); booth.add(strip);
+  const strip2 = strip.clone(); strip2.position.y = 0.3; booth.add(strip2);
+  for (const x of [-2.2, 0, 2.2]) { const d = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.12, 1.1, 2, 0.03), MAT.graphite); d.position.set(x, 1.39, 0); booth.add(d); const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.03, 32), MAT.silver); pl.position.set(x, 1.47, 0); booth.add(pl); }
+}
+// crowd silhouettes
+const personGeo = (up) => {
+  const parts = [new THREE.CylinderGeometry(0.2, 0.26, 1.05, 8).translate(0, 0.72, 0), new THREE.SphereGeometry(0.14, 10, 8).translate(0, 1.42, 0), new THREE.BoxGeometry(0.62, 0.16, 0.24).translate(0, 1.18, 0)];
+  if (up) { parts.push(new THREE.BoxGeometry(0.08, 0.72, 0.08).rotateZ(0.35).translate(-0.38, 1.55, 0), new THREE.BoxGeometry(0.08, 0.72, 0.08).rotateZ(-0.35).translate(0.38, 1.55, 0)); }
+  return mergeGeometries(parts.map((g) => g.toNonIndexed ? g.toNonIndexed() : g));
+};
+const crowdMat = new THREE.MeshStandardMaterial({ color: 0x050607, roughness: 0.55, metalness: 0.4, envMapIntensity: 0.6 });
+const CROWD_A = 110, CROWD_B = 46;
+const crowdA = new THREE.InstancedMesh(personGeo(false), crowdMat, CROWD_A), crowdB = new THREE.InstancedMesh(personGeo(true), crowdMat, CROWD_B);
+crowdA.frustumCulled = crowdB.frustumCulled = false; clubGroup.add(crowdA, crowdB);
+const crowdData = [];
+seed = 9090;
+for (let i = 0; i < CROWD_A + CROWD_B; i++) {
+  const z = 7.6 + rnd() * 4.2, w = 8 + (z - 7) * 1.4;
+  crowdData.push({ x: (rnd() * 2 - 1) * w, z, ry: Math.PI + (rnd() - 0.5) * 0.5, s: 0.9 + rnd() * 0.25, ph: rnd() * 6.28, up: i >= CROWD_A });
+}
+// lasers
+const laserMat = new THREE.MeshBasicMaterial({ color: 0x92d9ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+const laserGeo = new THREE.BoxGeometry(0.035, 0.035, 46).translate(0, 0, 23);
+const lasers = new THREE.Group(); lasers.position.set(0, 13.5, -17); clubGroup.add(lasers);
+const laserList = [];
+for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(laserGeo, laserMat); m.frustumCulled = false; lasers.add(m); laserList.push({ m, a: (i / 25 - 0.5) * 1.6 }); }
+function updateClub(t, dt, A) {
+  const on = ENV.mode === 'club' && P.tunnel < 0.6;
+  clubGroup.visible = on; if (!on) return;
+  for (let i = 0; i < 128; i++) specTexData[i * 4] = specTexData[i * 4 + 1] = specTexData[i * 4 + 2] = Math.round(clamp(AU.playing ? specVals[Math.floor(i / 128 * SPEC_N)] : 0.12 + 0.08 * Math.sin(t * 2 + i * 0.2), 0, 1) * 255);
+  specTex.needsUpdate = true;
+  ledMat.uniforms.uTime.value = t; ledMat.uniforms.uKick.value = A.kick; ledMat.uniforms.uCol.value.copy(S.accent); ledMat.uniforms.uI.value = P.light;
+  let ia = 0, ib = 0;
+  for (const d of crowdData) {
+    const jump = Math.max(0, Math.sin(t * 6 + d.ph)) * 0.06 + A.kick * (d.up ? 0.22 : 0.1) * (0.6 + 0.4 * Math.sin(d.ph * 3));
+    dummy.position.set(d.x, jump, d.z); dummy.rotation.set(0, d.ry + Math.sin(t * 0.8 + d.ph) * 0.15, Math.sin(t * 2 + d.ph) * 0.04); dummy.scale.setScalar(d.s); dummy.updateMatrix();
+    if (d.up) crowdB.setMatrixAt(ib++, dummy.matrix); else crowdA.setMatrixAt(ia++, dummy.matrix);
+  }
+  crowdA.instanceMatrix.needsUpdate = crowdB.instanceMatrix.needsUpdate = true;
+  const sweep = Math.sin(t * (0.6 + A.mid * 1.2)) * 0.45;
+  laserMat.opacity = clamp((0.18 + A.high * 0.35 + A.kick * 0.6) * S.intensity * P.light, 0, 0.9);
+  laserMat.color.copy(S.accent).lerp(colTmp.set(0xffffff), 0.25);
+  laserList.forEach((l, i) => { l.m.rotation.set(0.32 + Math.sin(t * 0.9 + i * 0.4) * 0.12 + A.bass * 0.08, l.a + sweep * (i % 2 ? 1 : -1), 0); l.m.visible = (i + Math.floor(t * 4)) % 3 !== 0 || A.kick > 0.4; });
+}
 
 // ---------------------------------------------------------------- particles (dust / sparks)
 const PMAX = 9000;
@@ -825,7 +955,7 @@ const backdropMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false
 });
 const logoBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(19, 8.5), backdropMat); logoBackdrop.position.z = -1.4; logoGroup.add(logoBackdrop);
-const LS = { style: 'white', col: '#f5f5f5', glow: 0.5, edge: 1.2, back: 0.75, flash: 0.7 };
+const LS = { style: 'white', col: '#f5f5f5', glow: 0.5, edge: 1.2, back: 0.75, flash: 0.7, size: 1, lift: 0 };
 const LPRESET = {
   white:  { col: '#f5f5f5', glow: 0.5, edge: 1.2, back: 0.75, flash: 0.7, metal: 0.25, rough: 0.32 },
   ice:    { col: '#92d9ff', glow: 1.5, edge: 2.2, back: 0.75, flash: 0.8, metal: 0.4, rough: 0.25 },
@@ -1189,6 +1319,7 @@ function applySize() {
   const sw = stage.clientWidth, sh = stage.clientHeight, a = w / h;
   let cw = sw, chh = sw / a; if (chh > sh) { chh = sh; cw = sh * a; }
   canvas.style.width = cw + 'px'; canvas.style.height = chh + 'px';
+  if (typeof fitBackground === 'function') try { fitBackground(); } catch (e) { }
 }
 function applyQuality() {
   const q = QUAL[S.quality];
@@ -1232,6 +1363,8 @@ class LRAnalyzer extends AudioWorkletProcessor {
   }
 }
 registerProcessor('lr-analyzer', LRAnalyzer);`;
+const BANDS = { manual: false, man: { sub: 0.5, bass: 0.5, mid: 0.4, high: 0.3 }, gain: { sub: 1, bass: 1, mid: 1, high: 1 } };
+try { const b = JSON.parse(localStorage.getItem('layremix.bands') || 'null'); if (b) { BANDS.manual = !!b.manual; Object.assign(BANDS.man, b.man); Object.assign(BANDS.gain, b.gain); } } catch (e) { }
 const AU = {
   el: $('audio'), ctx: null, an: null, gain: null, dest: null, buf: null, prev: null, name: '',
   sub: 0, bass: 0, mid: 0, high: 0, kick: 0, level: 0, hit: false, drop: false,
@@ -1268,6 +1401,7 @@ const AU = {
     const v = { sub: shp(d.lv[0], 0.04), bass: shp(d.lv[1], 0.04), mid: shp(d.lv[2], 0.04), high: shp(d.lv[3], 0.04) };
     const r = this.raw; r.sub += v.sub; r.bass += v.bass; r.mid += v.mid; r.high += v.high; r.n = (r.n || 0) + 1;
     this.last = v; this.tickSeen = true;
+    if (BANDS.manual) return;
     if (d.hit) {
       this.pendHit = true; this.kicks++;
       const ioi = d.t - this.lastHitCtx;
@@ -1285,7 +1419,7 @@ const AU = {
   startClock() { if (!this.timer) this.timer = setInterval(() => this.tick(), 10); },
   tick() {
     const now = performance.now(), dt = clamp((now - (this.lastTick || now)) / 1000, 0.001, 0.1); this.lastTick = now;
-    if (!this.playing || this.mode !== 'interval') return;
+    if (!this.playing || this.mode !== 'interval' || BANDS.manual) return;
     this.an.getByteFrequencyData(this.buf);
     const shape = (v, fl) => clamp((v - fl) / ((1 - fl) * 0.8), 0, 1);
     const tSub = shape(this.band(20, 60), 0.3), tBass = shape(this.band(60, 150), 0.27), tMid = shape(this.band(150, 2000), 0.1), tHigh = clamp(shape(this.band(2000, 16000), 0.02) * 1.6, 0, 1);
@@ -1315,6 +1449,7 @@ const AU = {
   },
   update(dt) {
     this.hit = this.pendHit; this.drop = this.pendDrop; this.pendHit = this.pendDrop = false;
+    if (BANDS.manual) { const f = (c, v) => c + (v - c) * (1 - Math.exp(-dt * 14)); this.sub = f(this.sub, BANDS.man.sub); this.bass = f(this.bass, BANDS.man.bass); this.mid = f(this.mid, BANDS.man.mid); this.high = f(this.high, BANDS.man.high); if (this.hit) this.kick = 1; else this.kick *= Math.exp(-dt * 7); return; }
     if (!this.playing) {
       const f = Math.exp(-dt * 3); this.sub *= f; this.bass *= f; this.mid *= f; this.high *= f; this.kick *= Math.exp(-dt * 7); this.level *= f; return;
     }
@@ -1368,6 +1503,7 @@ let sweepT = 9;
 function triggerSweep() { sweepT = 0; }
 
 // ---------------------------------------------------------------- camera
+const CAMU = { yaw: 0, pitch: 0, zoom: 1, dragT: 0 };
 const camPos = new THREE.Vector3(0, 1.2, 18), camTgt = new THREE.Vector3(0, 3.6, 0), lookAt = new THREE.Vector3(0, 3.6, 0);
 const shots6 = [[[0, 2.6, 21], [0, 5, 0]], [[0, 0.7, 14], [0, 5.8, 0]], [[-12, 3.6, 13], [0, 5.2, 0]], [[11, 9, 13], [0, 4.8, 0]], [[0, 4.8, 11.5], [0, 5.6, 0]], [[0, 10, 18], [0, 4.4, 0]]];
 function cameraTargets(dt) {
@@ -1393,6 +1529,11 @@ function cameraTargets(dt) {
   }
   camPos.set(...p); camTgt.set(...q);
   // tall (portrait) screens: pull the camera back so the logo and wings fit the width
+  if (i !== 4 && (CAMU.yaw || CAMU.pitch || CAMU.zoom !== 1)) {
+    const v = camPos.clone().sub(camTgt), len = v.length() * CAMU.zoom;
+    const th = Math.atan2(v.x, v.z) + CAMU.yaw, ph = clamp(Math.acos(clamp(v.y / v.length(), -1, 1)) - CAMU.pitch, 0.12, 1.62);
+    camPos.set(camTgt.x + len * Math.sin(ph) * Math.sin(th), Math.max(0.35, camTgt.y + len * Math.cos(ph)), camTgt.z + len * Math.sin(ph) * Math.cos(th));
+  }
   if (camera.aspect < 1 && i !== 4) { const f = clamp(1.2 / camera.aspect, 1, 2.8); camPos.sub(camTgt).multiplyScalar(f).add(camTgt); }
   return k;
 }
@@ -1403,7 +1544,8 @@ function update(dt) {
   S.t += dt; const t = S.t;
   AU.update(dt);
   director(dt);
-  const A = { sub: AU.sub * S.intensity, bass: AU.bass * S.intensity, mid: AU.mid, high: AU.high, kick: AU.kick };
+  const G = BANDS.manual ? { sub: 1, bass: 1, mid: 1, high: 1 } : BANDS.gain;
+  const A = { sub: clamp(AU.sub * G.sub, 0, 1.3) * S.intensity, bass: clamp(AU.bass * G.bass, 0, 1.3) * S.intensity, mid: clamp(AU.mid * G.mid, 0, 1.3), high: clamp(AU.high * G.high, 0, 1.3), kick: AU.kick };
   // parameter crossfade
   const T = SCN[S.scene], r = 1.1;
   for (const k of ['char', 'wing', 'arms', 'logo', 'ls', 'rings', 'orbit', 'liquid', 'tunnel', 'beams', 'trails', 'cone', 'spec', 'struct']) P[k] = damp(P[k], T[k], r, dt);
@@ -1433,9 +1575,9 @@ function update(dt) {
   if (P.logo < 0.04) logoWasHidden = true;
   else if (logoWasHidden && T.logo > 0.5) { logoWasHidden = false; logoAssemble = 0; sweepT = -1.2; }
   logoAssemble = Math.min(1.6, logoAssemble + dt * 0.55);
-  const lsc = P.logo * P.ls * (1 + A.kick * 0.045 * S.intensity);
+  const lsc = P.logo * P.ls * LS.size * (1 + A.kick * 0.045 * S.intensity);
   logoGroup.visible = lsc > 0.01;
-  logoGroup.position.set(P.lx, P.ly + Math.sin(t * 0.6) * 0.08, P.lz);
+  logoGroup.position.set(P.lx, P.ly + LS.lift + Math.sin(t * 0.6) * 0.08, P.lz);
   logoGroup.scale.setScalar(Math.max(lsc, 0.0001));
   logoPivot.rotation.y = Math.sin(t * 0.27) * 0.22 + (A.bass - 0.3) * 0.08;
   logoPivot.rotation.x = Math.sin(t * 0.19) * 0.06 - A.kick * 0.04;
@@ -1510,10 +1652,10 @@ function update(dt) {
   stripMesh.instanceColor.needsUpdate = true;
   shaftMat.opacity = (0.12 + A.high * 0.1 + A.kick * 0.12) * P.light;
   pistons.forEach((p) => { p.rod.position.y = -1 - (0.5 + 0.5 * Math.sin(t * 1.3 + p.ph)) * 1.5 - A.bass * 1.2; p.tip.position.y = p.rod.position.y - 3; });
-  portal.rotation.z = t * 0.03 + S.ringSpin * 0.05; portal.visible = P.tunnel < 0.45; shaft.visible = P.tunnel < 0.45; pillarMesh.visible = ribMesh.visible = stripMesh.visible = P.tunnel < 0.8;
+  portal.rotation.z = t * 0.03 + S.ringSpin * 0.05; const envInd = ENV.mode === 'industrial'; portal.visible = ENV.mode !== 'clean' && P.tunnel < 0.45; shaft.visible = envInd && P.tunnel < 0.45; pillarMesh.visible = ribMesh.visible = stripMesh.visible = envInd && P.tunnel < 0.8; pistons.forEach((pp) => { pp.g.visible = envInd; });
   beams.forEach((b, i) => {
     b.m.visible = P.beams > 0.02;
-    b.m.rotation.z = Math.sin(t * 0.25 * S.camSpeed + b.ph) * 0.38; b.m.rotation.x = 0.25 + Math.cos(t * 0.21 + b.ph) * 0.15;
+    const cl = ENV.mode === 'club'; b.m.rotation.z = Math.sin(t * 0.25 * S.camSpeed * (cl ? 2.6 : 1) + b.ph) * (cl ? 0.6 : 0.38); b.m.rotation.x = 0.25 + Math.cos(t * 0.21 * (cl ? 2.2 : 1) + b.ph) * 0.15;
     b.m.material.uniforms.uI.value = P.beams * P.light * (0.55 + A.high * 0.9 + A.kick * 0.9 * S.intensity) * (S.scene === 0 ? (i === 2 || i === 3 ? 1 : 0.15) : 1);
     b.m.material.uniforms.uColor.value.copy(i % 2 ? S.accent : colTmp.set(0xeef6ff));
   });
@@ -1557,12 +1699,13 @@ function update(dt) {
   kickLight.position.copy(focus).add(tmpV.set(0, 2.5, 7)); kickLight.intensity = A.kick * 45 * S.intensity * L; kickLight.color.copy(S.accent);
   MAT.glow.color.copy(S.accent).multiplyScalar(Math.min(4, (0.6 + A.high * 1.2 + A.kick * 1.1) * (0.1 + 0.9 * P.awake) * L * 1.7));
   MAT.glowWhite.color.setScalar(Math.min(3, (1.2 + A.kick) * L * 1.3));
-  scene.fog.density = lerp(0.016, 0.0075, P.tunnel);
+  scene.fog.density = lerp(ENV.mode === 'club' ? 0.021 : ENV.mode === 'clean' ? 0.009 : 0.016, 0.0075, P.tunnel);
+  updateClub(t, dt, A); updateModels(t, dt, A); if (bgVideo && bgTex) bgTex.needsUpdate = true;
   renderer.toneMappingExposure = 0.95 + S.flash * 0.4 + A.kick * 0.05 * S.intensity;
 
   // camera
   S.camTime += dt * S.camSpeed;
-  const ck = cameraTargets(dt) * (0.6 + 0.4 * S.camSpeed);
+  const ck = cameraTargets(dt) * (0.6 + 0.4 * S.camSpeed) * (CAMU.dragT > 0 ? 5 : 1); CAMU.dragT -= dt;
   const cpos = camera.position;
   cpos.x = damp(cpos.x, camPos.x, ck, dt); cpos.y = damp(cpos.y, camPos.y, ck, dt); cpos.z = damp(cpos.z, camPos.z, ck, dt);
   lookAt.x = damp(lookAt.x, camTgt.x, ck * 1.2, dt); lookAt.y = damp(lookAt.y, camTgt.y, ck * 1.2, dt); lookAt.z = damp(lookAt.z, camTgt.z, ck * 1.2, dt);
@@ -1744,13 +1887,13 @@ const LIB = {
   open() {
     if (this.db) return Promise.resolve(this.db);
     return new Promise((res, rej) => {
-      let r; try { r = indexedDB.open('layremix', 1); } catch (e) { rej(e); return; }
-      r.onupgradeneeded = () => r.result.createObjectStore('tracks', { keyPath: 'id', autoIncrement: true });
+      let r; try { r = indexedDB.open('layremix', 2); } catch (e) { rej(e); return; }
+      r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('tracks')) db.createObjectStore('tracks', { keyPath: 'id', autoIncrement: true }); if (!db.objectStoreNames.contains('assets')) db.createObjectStore('assets', { keyPath: 'key' }); };
       r.onsuccess = () => { this.db = r.result; res(this.db); };
       r.onerror = () => rej(r.error);
     });
   },
-  async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('tracks', mode); const st = t.objectStore('tracks'); const out = fn(st); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
+  async tx(mode, fn, store = 'tracks') { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction(store, mode); const st = t.objectStore(store); const out = fn(st); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
   async add(file) {
     try { navigator.storage?.persist?.(); } catch (e) { }
     const list = await this.list();
@@ -1760,7 +1903,10 @@ const LIB = {
   },
   list() { return this.tx('readonly', (st) => st.getAll()); },
   get(id) { return this.tx('readonly', (st) => st.get(id)); },
-  remove(id) { return this.tx('readwrite', (st) => st.delete(id)); }
+  remove(id) { return this.tx('readwrite', (st) => st.delete(id)); },
+  aPut(rec) { return this.tx('readwrite', (st) => st.put(rec), 'assets'); },
+  aAll() { return this.tx('readonly', (st) => st.getAll(), 'assets'); },
+  aDel(key) { return this.tx('readwrite', (st) => st.delete(key), 'assets'); }
 };
 async function renderLibrary() {
   let list = [];
@@ -1788,12 +1934,12 @@ $('seek').addEventListener('input', () => { seeking = true; if (AU.wk) AU.wk.por
 $('seek').addEventListener('change', () => { seeking = false; });
 $('vol').addEventListener('input', () => { paintRange($('vol')); if (AU.gain) AU.gain.gain.value = +$('vol').value; else AU.el.volume = +$('vol').value; });
 $('loop').onclick = () => { S.loop = !S.loop; AU.el.loop = S.loop; $('loop').classList.toggle('on', S.loop); $('loop').setAttribute('aria-pressed', S.loop); };
-function syncLogoUI() { $('lstyle').value = LS.style; $('lcol').value = LS.col; for (const k of ['glow', 'edge', 'back', 'flash']) { const r = $('l' + k); r.value = LS[k]; $('o-l' + k).textContent = (+LS[k]).toFixed(2); paintRange(r); } }
+function syncLogoUI() { $('lstyle').value = LS.style; $('lcol').value = LS.col; for (const k of ['glow', 'edge', 'back', 'flash', 'size', 'lift']) { const r = $('l' + k); r.value = LS[k]; $('o-l' + k).textContent = (+LS[k]).toFixed(2); paintRange(r); } }
 function saveLS() { try { localStorage.setItem('layremix.logostyle', JSON.stringify(LS)); } catch (e) { } }
 try { Object.assign(LS, JSON.parse(localStorage.getItem('layremix.logostyle') || '{}')); } catch (e) { }
 $('lstyle').onchange = (e) => { LS.style = e.target.value; const pr = LPRESET[LS.style]; if (pr) Object.assign(LS, { col: pr.col, glow: pr.glow, edge: pr.edge, back: pr.back, flash: pr.flash }); syncLogoUI(); applyLogoLook(); saveLS(); };
 $('lcol').addEventListener('input', (e) => { LS.col = e.target.value; LS.style = 'custom'; $('lstyle').value = 'custom'; applyLogoLook(); saveLS(); });
-for (const k of ['glow', 'edge', 'back', 'flash']) $('l' + k).addEventListener('input', (e) => { LS[k] = +e.target.value; $('o-l' + k).textContent = LS[k].toFixed(2); paintRange(e.target); applyLogoLook(); saveLS(); });
+for (const k of ['glow', 'edge', 'back', 'flash', 'size', 'lift']) $('l' + k).addEventListener('input', (e) => { LS[k] = +e.target.value; $('o-l' + k).textContent = LS[k].toFixed(2); paintRange(e.target); applyLogoLook(); saveLS(); });
 syncLogoUI(); applyLogoLook();
 $('flogo').onchange = (e) => { const f = e.target.files[0]; if (f) loadLogoFile(f); e.target.value = ''; };
 $('logoreset').onclick = () => { try { localStorage.removeItem('layremix.logo'); } catch (e) { } placeholderLogo(); };
@@ -1822,8 +1968,32 @@ function flashHint(msg, ms = 2600) { $('hint').textContent = msg; $('hint').clas
 function setEvent(on) { document.body.classList.toggle('event', on); if (on) flashHint('Event mode. Press H or long-press the screen to show controls.'); }
 $('event').onclick = () => setEvent(true);
 let pressT;
-stage.addEventListener('pointerdown', () => { pressT = setTimeout(() => setEvent(false), 900); });
-['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => stage.addEventListener(ev, () => clearTimeout(pressT)));
+// hand camera: one finger / mouse drag turns 360°, pinch or wheel zooms, double-tap resets
+const ptrs = new Map(); let pinch0 = 0, lastTap = 0, moved = false;
+stage.style.touchAction = 'none';
+stage.addEventListener('pointerdown', (e) => {
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false;
+  try { stage.setPointerCapture(e.pointerId); } catch (err) { }
+  pressT = setTimeout(() => { if (!moved) setEvent(false); }, 900);
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); }
+});
+stage.addEventListener('pointermove', (e) => {
+  const pr = ptrs.get(e.pointerId); if (!pr) return;
+  const dx = e.clientX - pr.x, dy = e.clientY - pr.y;
+  if (Math.abs(dx) + Math.abs(dy) > 3) { moved = true; clearTimeout(pressT); }
+  pr.x = e.clientX; pr.y = e.clientY;
+  if (ptrs.size === 1) { CAMU.yaw -= dx * 0.0075; CAMU.pitch = clamp(CAMU.pitch + dy * 0.005, -0.9, 1.2); }
+  else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) CAMU.zoom = clamp(CAMU.zoom * pinch0 / d, 0.35, 2.6); pinch0 = d; }
+  CAMU.dragT = 0.6; $('viewpill').hidden = false;
+});
+const endPtr = (e) => {
+  clearTimeout(pressT); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0;
+  if (e.type === 'pointerup' && !moved) { const now = performance.now(); if (now - lastTap < 320) resetView(); lastTap = now; }
+};
+['pointerup', 'pointercancel'].forEach((ev) => stage.addEventListener(ev, endPtr));
+stage.addEventListener('wheel', (e) => { e.preventDefault(); CAMU.zoom = clamp(CAMU.zoom * (1 + e.deltaY * 0.0012), 0.35, 2.6); CAMU.dragT = 0.4; $('viewpill').hidden = false; }, { passive: false });
+function resetView() { CAMU.yaw = 0; CAMU.pitch = 0; CAMU.zoom = 1; CAMU.dragT = 0.8; $('viewpill').hidden = true; }
+$('viewpill').onclick = resetView; $('camreset').onclick = resetView;
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
   const k = e.key.toLowerCase();
@@ -1879,6 +2049,159 @@ function startRec() {
 }
 function stopRec() { if (rec && rec.state !== 'inactive') rec.stop(); }
 $('recbtn').onclick = startRec; $('recstop').onclick = stopRec;
+
+// ---------------------------------------------------------------- band control (auto / manual)
+function saveBands() { try { localStorage.setItem('layremix.bands', JSON.stringify(BANDS)); } catch (e) { } }
+function syncBandsUI() {
+  $('modeauto').classList.toggle('on', !BANDS.manual); $('modeman').classList.toggle('on', BANDS.manual);
+  $('modeauto').setAttribute('aria-pressed', !BANDS.manual); $('modeman').setAttribute('aria-pressed', BANDS.manual);
+  $('manwrap').hidden = !BANDS.manual; $('gainwrap').hidden = BANDS.manual;
+  document.querySelectorAll('.meter').forEach((m) => m.classList.toggle('fader', BANDS.manual));
+  for (const k of ['sub', 'bass', 'mid', 'high']) { const r = $('g' + k); r.value = BANDS.gain[k]; $('o-g' + k).textContent = (+BANDS.gain[k]).toFixed(2); paintRange(r); }
+}
+$('modeauto').onclick = () => { BANDS.manual = false; syncBandsUI(); saveBands(); };
+$('modeman').onclick = () => { BANDS.manual = true; syncBandsUI(); saveBands(); };
+for (const k of ['sub', 'bass', 'mid', 'high']) $('g' + k).addEventListener('input', (e) => { BANDS.gain[k] = +e.target.value; $('o-g' + k).textContent = BANDS.gain[k].toFixed(2); paintRange(e.target); saveBands(); });
+['sub', 'bass', 'mid', 'high'].forEach((k, i) => {
+  const m = $('m' + i).parentElement;
+  const set = (e) => { const r = m.getBoundingClientRect(); BANDS.man[k] = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); };
+  m.addEventListener('pointerdown', (e) => { if (!BANDS.manual) return; e.preventDefault(); try { m.setPointerCapture(e.pointerId); } catch (err) { } m.dataset.drag = '1'; set(e); });
+  m.addEventListener('pointermove', (e) => { if (BANDS.manual && m.dataset.drag) set(e); });
+  ['pointerup', 'pointercancel'].forEach((ev) => m.addEventListener(ev, () => { if (m.dataset.drag) { m.dataset.drag = ''; saveBands(); } }));
+});
+function manualKick() { AU.pendHit = true; AU.kicks++; const p = $('kickpad'); p.classList.add('hit'); setTimeout(() => p.classList.remove('hit'), 120); }
+$('kickpad').addEventListener('pointerdown', (e) => { e.preventDefault(); manualKick(); });
+addEventListener('keydown', (e) => { if ((e.key === 'k' || e.key === 'K') && BANDS.manual && e.target.tagName !== 'INPUT') manualKick(); });
+syncBandsUI();
+
+// ---------------------------------------------------------------- environment + background
+function setEnv(mode, save = true) {
+  ENV.mode = mode; document.querySelectorAll('[data-env]').forEach((b) => b.classList.toggle('on', b.dataset.env === mode));
+  if (save) try { localStorage.setItem('layremix.env', mode); } catch (e) { }
+}
+document.querySelectorAll('[data-env]').forEach((b) => b.onclick = () => setEnv(b.dataset.env));
+try { setEnv(localStorage.getItem('layremix.env') || 'industrial', false); } catch (e) { setEnv('industrial', false); }
+let bgTex = null, bgVideo = null, bgAspect = 1, bgDim = 0.8;
+try { bgDim = +(localStorage.getItem('layremix.bgdim') || 0.8); } catch (e) { }
+function fitBackground() {
+  if (!bgTex || bgTex.mapping === THREE.EquirectangularReflectionMapping) return;
+  const ca = curW / curH; bgTex.repeat.set(1, 1); bgTex.offset.set(0, 0);
+  if (bgAspect > ca) { bgTex.repeat.x = ca / bgAspect; bgTex.offset.x = (1 - bgTex.repeat.x) / 2; } else { bgTex.repeat.y = bgAspect / ca; bgTex.offset.y = (1 - bgTex.repeat.y) / 2; }
+}
+function clearBackground(persist = true) {
+  if (bgVideo) { bgVideo.pause(); URL.revokeObjectURL(bgVideo.src); bgVideo = null; }
+  if (bgTex) { bgTex.dispose(); bgTex = null; }
+  scene.background = new THREE.Color(PAL.black); scene.backgroundIntensity = 1;
+  $('bgdot').className = 'dot'; $('bgstatus').textContent = 'Photo, video loop, or a 360° panorama (2:1 image) that surrounds the stage.';
+  if (persist) LIB.aDel('bg').catch(() => { });
+}
+async function setBackgroundFile(file, persist = true) {
+  try {
+    clearBackground(false);
+    const url = URL.createObjectURL(file);
+    if (/^video\//.test(file.type)) {
+      const v = document.createElement('video'); v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', '');
+      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('This video format cannot be played here.')); });
+      v.play().catch(() => { }); bgVideo = v; bgAspect = v.videoWidth / v.videoHeight;
+      bgTex = new THREE.VideoTexture(v);
+    } else {
+      const img = new Image(); img.src = url; await img.decode(); bgAspect = img.naturalWidth / img.naturalHeight;
+      bgTex = new THREE.Texture(img); bgTex.needsUpdate = true;
+    }
+    bgTex.colorSpace = THREE.SRGBColorSpace;
+    const pano = !bgVideo && Math.abs(bgAspect - 2) < 0.12;
+    if (pano) bgTex.mapping = THREE.EquirectangularReflectionMapping;
+    scene.background = bgTex; scene.backgroundIntensity = bgDim; fitBackground();
+    $('bgdot').className = 'dot live';
+    $('bgstatus').textContent = `Background: “${file.name || 'saved'}”` + (pano ? ' as a 360° panorama around the stage.' : bgVideo ? ' (video loop).' : '.');
+    if (persist) { await LIB.aPut({ key: 'bg', name: file.name, type: file.type, blob: file }).catch(() => flashHint('Background shows now but could not be saved on this device.')); if (ENV.mode === 'industrial') setEnv('clean'); }
+  } catch (err) { $('bgstatus').textContent = 'Background not loaded: ' + err.message; }
+}
+$('fbg').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) setBackgroundFile(f); };
+$('bgclear').onclick = () => clearBackground(true);
+{ const r = $('bgdim'); r.value = bgDim; $('o-bgdim').textContent = bgDim.toFixed(2); paintRange(r);
+  r.addEventListener('input', () => { bgDim = +r.value; $('o-bgdim').textContent = bgDim.toFixed(2); paintRange(r); if (bgTex) scene.backgroundIntensity = bgDim; try { localStorage.setItem('layremix.bgdim', bgDim); } catch (e) { } }); }
+
+// ---------------------------------------------------------------- uploaded 3D elements (.glb)
+const models = [];
+const PLACES = { center: 'Front of stage', left: 'Left side', right: 'Right side', back: 'High at the back', orbit: 'Orbit the stage', top: 'Above the logo' };
+const gltfLoader = new GLTFLoader();
+async function addModelFile(file, opts = null, key = null) {
+  const buf = await file.arrayBuffer();
+  const gltf = await new Promise((res, rej) => gltfLoader.parse(buf, '', res, (e) => rej(new Error(e?.message || 'This file could not be read as a 3D model.'))));
+  const root = gltf.scene || gltf.scenes?.[0]; if (!root) throw new Error('The file has no 3D scene.');
+  const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  const k = 4 / Math.max(size.x, size.y, size.z, 1e-6);
+  root.position.set(-ctr.x, -box.min.y, -ctr.z);
+  const inner = new THREE.Group(); inner.add(root); inner.scale.setScalar(k);
+  const holder = new THREE.Group(); holder.add(inner); scene.add(holder);
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.orig = o.material; } });
+  const m = { key: key || 'model:' + Date.now() + ':' + Math.floor(Math.random() * 1e4), name: file.name || 'model.glb', holder, root, phase: Math.random() * 6.28,
+    opts: Object.assign({ size: 1, height: 0, place: ['orbit', 'left', 'right', 'back', 'center'][models.length % 5], spin: true, bounce: true, chrome: false }, opts || {}),
+    mixer: null };
+  if (gltf.animations && gltf.animations.length) { m.mixer = new THREE.AnimationMixer(root); gltf.animations.forEach((a) => m.mixer.clipAction(a).play()); }
+  applyModelFinish(m); models.push(m); renderModelList();
+  if (!key) LIB.aPut({ key: m.key, name: m.name, type: 'model', blob: file, opts: m.opts }).catch(() => flashHint('The model shows now but could not be saved on this device.'));
+  return m;
+}
+function applyModelFinish(m) { let n = 0; m.root.traverse((o) => { if (o.isMesh) o.material = m.opts.chrome ? (n++ % 3 === 0 ? MAT.silver : MAT.chrome) : o.userData.orig; }); }
+const saveModel = (m) => LIB.aPut({ key: m.key, name: m.name, type: 'model', blob: m.blob, opts: m.opts }).catch(() => { });
+function updateModels(t, dt, A) {
+  for (const m of models) {
+    const o = m.opts; let x = 0, y = o.height, z = 3.2;
+    if (o.place === 'left') { x = -9; z = -1; } else if (o.place === 'right') { x = 9; z = -1; } else if (o.place === 'back') { y += 7; z = -13; }
+    else if (o.place === 'top') { x = P.lx; y += P.ly + 3; z = P.lz; } else if (o.place === 'orbit') { const a = t * 0.3 + m.phase; x = Math.cos(a) * 9; z = Math.sin(a) * 6 - 1; y += 2.5 + Math.sin(t * 0.7 + m.phase); }
+    m.holder.position.set(x, y + (o.bounce ? A.kick * 0.35 * S.intensity : 0), z);
+    m.holder.scale.setScalar(o.size * (o.bounce ? 1 + A.kick * 0.1 * S.intensity : 1));
+    if (o.spin) m.holder.rotation.y += dt * (0.4 + A.bass * 1.2);
+    if (m.mixer) m.mixer.update(dt * (0.7 + A.bass * 0.8));
+  }
+}
+function renderModelList() {
+  const box = $('modellist'); box.textContent = '';
+  for (const m of models) {
+    const card = document.createElement('div'); card.className = 'model';
+    const h = document.createElement('div'); h.className = 'model-h'; const nb = document.createElement('b'); nb.textContent = m.name; nb.title = m.name;
+    const del = document.createElement('button'); del.textContent = 'Remove';
+    del.onclick = () => { if (!del.dataset.armed) { del.dataset.armed = '1'; del.textContent = 'Sure?'; setTimeout(() => { del.dataset.armed = ''; del.textContent = 'Remove'; }, 2500); return; } scene.remove(m.holder); models.splice(models.indexOf(m), 1); LIB.aDel(m.key).catch(() => { }); renderModelList(); };
+    h.append(nb, del); card.append(h);
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Placement of ' + m.name);
+    for (const [v, l] of Object.entries(PLACES)) { const op = document.createElement('option'); op.value = v; op.textContent = l; if (v === m.opts.place) op.selected = true; sel.append(op); }
+    sel.onchange = () => { m.opts.place = sel.value; saveModel(m); }; card.append(sel);
+    for (const [key, label, min, max, step] of [['size', 'Size', 0.2, 4, 0.05], ['height', 'Height', -2, 8, 0.1]]) {
+      const row = document.createElement('div'); row.className = 'row';
+      const lb = document.createElement('label'); lb.textContent = label;
+      const r = document.createElement('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = m.opts[key];
+      const out = document.createElement('output'); out.textContent = (+m.opts[key]).toFixed(2);
+      r.addEventListener('input', () => { m.opts[key] = +r.value; out.textContent = (+r.value).toFixed(2); paintRange(r); });
+      r.addEventListener('change', () => saveModel(m));
+      row.append(lb, r, out); card.append(row); requestAnimationFrame(() => paintRange(r));
+    }
+    const tg = document.createElement('div'); tg.className = 'toggles';
+    for (const [key, label] of [['spin', 'Spin'], ['bounce', 'Beat bounce'], ['chrome', 'Chrome finish']]) {
+      const b = document.createElement('button'); b.textContent = label; b.classList.toggle('on', !!m.opts[key]); b.setAttribute('aria-pressed', !!m.opts[key]);
+      b.onclick = () => { m.opts[key] = !m.opts[key]; b.classList.toggle('on', m.opts[key]); b.setAttribute('aria-pressed', m.opts[key]); if (key === 'chrome') applyModelFinish(m); saveModel(m); };
+      tg.append(b);
+    }
+    if (m.mixer) { const n = document.createElement('span'); n.className = 'note'; n.style.margin = '0 0 0 4px'; n.style.alignSelf = 'center'; n.textContent = 'Animated'; tg.append(n); }
+    card.append(tg); box.append(card);
+  }
+}
+$('fmodel').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  flashHint('Loading 3D model…');
+  try { const m = await addModelFile(f); m.blob = f; flashHint(`Added “${f.name}”. Adjust it under Stage → 3D elements.`); }
+  catch (err) { flashHint('Model not loaded: ' + err.message, 5000); }
+};
+// restore saved background and models
+LIB.aAll().then(async (recs) => {
+  for (const r of recs) {
+    try {
+      if (r.key === 'bg') await setBackgroundFile(new File([r.blob], r.name || 'background', { type: r.type || r.blob.type }), false);
+      else if (r.type === 'model') { const m = await addModelFile(r.blob, r.opts, r.key); m.blob = r.blob; m.name = r.name; renderModelList(); }
+    } catch (e) { }
+  }
+}).catch(() => { });
 
 // ---------------------------------------------------------------- boot
 try { const q = localStorage.getItem('layremix.quality'); if (QUAL[q]) { S.quality = q; $('quality').value = q; } if (localStorage.getItem('layremix.safe') === '1') { S.safe = true; $('safe').checked = true; } } catch (e) { }

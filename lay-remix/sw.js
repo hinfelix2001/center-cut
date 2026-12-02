@@ -1,4 +1,4 @@
-const CACHE = 'layremix-v4';
+const CACHE = 'layremix-v5';
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png",
   "./vendor/three/build/three.module.min.js",
@@ -12,6 +12,7 @@ const SHELL = [
   "./vendor/three/jsm/geometries/TeapotGeometry.js",
   "./vendor/three/jsm/geometries/TextGeometry.js",
   "./vendor/three/jsm/loaders/SVGLoader.js",
+  "./vendor/three/jsm/loaders/GLTFLoader.js",
   "./vendor/three/jsm/objects/GroundedSkybox.js",
   "./vendor/three/jsm/objects/InstancedPoints.js",
   "./vendor/three/jsm/objects/Lensflare.js",
